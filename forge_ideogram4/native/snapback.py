@@ -7,6 +7,12 @@
 # by default: the difference between the two pictures, blurred so that re-rendered texture averages out, marks what
 # changed; around it the edit is blended in over a feather; and the edit's overall colour is matched to the
 # original's in a ring around the change, so that the seam does not show.
+#
+# With the stand-alone Snapback extension installed and enabled, this one steps aside: Snapback owns the algorithm,
+# its settings and the hook, and asks the model's engine whether a generation is an edit through the engine's
+# snapback_info (engine.py), which this file answers with edit_info. Without it, this file does the work itself.
+
+import sys
 
 import cv2
 import numpy as np
@@ -83,22 +89,64 @@ def source_picture(p, size: tuple[int, int]):
     return picture if picture.size == size else None
 
 
-def postprocess_image(p, pp) -> None:
-    """Forge's postprocess_image for an edit: an img2img generation, whole picture (inpainting pastes the original
-    back by its own mask), of a checkpoint with reference-image inputs, with references on."""
+# the stand-alone extension's package and the oldest version of its interface this file knows
+STANDALONE_MODULE = "forge_snapback"
+STANDALONE_API = 1
+# what edit_info hands Snapback: the version of the answer's layout and the preset Snapback picks for this model
+INFO_VERSION = 1
+PRESET = "ideogram4"
+_told = [False]
+
+
+def standalone():
+    """The stand-alone Snapback extension, when Forge loaded it (its scripts import its package at startup, so by the
+    time a picture is finished the load order of the extensions no longer matters), else None."""
+    module = sys.modules.get(STANDALONE_MODULE)
+    try:
+        if module is not None and int(getattr(module, "API_VERSION", 0)) >= STANDALONE_API:
+            return module
+    except (TypeError, ValueError):
+        pass
+    return None
+
+
+def edit_info(p, image: Image.Image):
+    """Whether the picture just made is an edit snapback applies to, and what to restore it from: None, or a dict
+    with the picture that was edited at the size of `image` ("reference"), the size the model saw it at
+    ("seen_size", width x height; the output's own, since the edited picture is handed over at the output's size,
+    padded to whole tokens), the preset ("preset") and the layout version ("version").
+
+    An edit is an img2img generation of the whole picture (inpainting pastes the original back by its own mask) on
+    a checkpoint with reference-image inputs, with "[Ideogram 4] Enable Reference" on."""
     from modules import shared
 
-    if not (settings.snapback_enabled() and settings.references_enabled()):
-        return
+    if not settings.references_enabled():
+        return None
     if not getattr(shared.sd_model, "ideogram4_references", False):
-        return
+        return None
     if getattr(p, "image_mask", None) is not None:
-        return
-    source = source_picture(p, pp.image.size)
+        return None
+    source = source_picture(p, image.size)
     if source is None:
+        return None
+    return {"version": INFO_VERSION, "reference": source, "seen_size": image.size, "preset": PRESET}
+
+
+def postprocess_image(p, pp) -> None:
+    """Forge's postprocess_image: snapback for an edit (edit_info), unless the stand-alone extension does it."""
+    if standalone() is not None:
+        if not _told[0]:
+            _told[0] = True
+            print("[Ideogram 4] the Snapback extension is installed: it restores edits, with its own settings; the "
+                  f"snapback settings under {settings.PAGE} are not used")
+        return
+    if not settings.snapback_enabled():
+        return
+    info = edit_info(p, pp.image)
+    if info is None:
         return
     threshold, feather = settings.snapback_threshold(), settings.snapback_feather()
-    pp.image, changed = snapback(pp.image, source, threshold, feather)
+    pp.image, changed = snapback(pp.image, info["reference"], threshold, feather)
     p.extra_generation_params[INFOTEXT] = f"threshold {threshold:g}, feather {feather:g}"
     if changed > 0.5:
         print(f"[Ideogram 4] snapback: the edit changed {changed:.0%} of the picture, so little of the original is "

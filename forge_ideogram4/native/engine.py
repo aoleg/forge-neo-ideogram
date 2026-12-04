@@ -175,6 +175,13 @@ class Ideogram4Engine(ForgeDiffusionEngine):
         self.forge_objects.unet.model.predictor.set_parameters(shift=shift)
         memory_management.logger.debug(f"[Ideogram 4] shift {shift:.4f} for {width}x{height}")
 
+    def snapback_info(self, p, image):
+        """For the stand-alone Snapback extension: whether the picture just made is an edit, and what to restore it
+        from (snapback.edit_info); None when it is not."""
+        from . import snapback
+
+        return snapback.edit_info(p, image)
+
     @torch.inference_mode()
     def get_prompt_lengths_on_ui(self, prompt: str) -> tuple[int, int]:
         token_count = self.text_engine_ideogram4.tokenize(prompt)

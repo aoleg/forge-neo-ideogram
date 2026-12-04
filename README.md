@@ -76,6 +76,8 @@ Under **Settings > Extensions > Ideogram 4**:
 - **[Ideogram 4] Snapback change threshold** - 15 by default, on the 0 to 255 scale. Lower it when a subtle change you asked for is missing from the result; raise it when too much of the picture is treated as changed.
 - **[Ideogram 4] Snapback feather** - 60 pixels by default: the width of the blend around a changed area.
 
+With the stand-alone **Snapback** extension installed and enabled, it does the snapback for Ideogram 4 edits, with its own settings, and the three settings above are not used; the console says so at the first edit. This extension still tells it which generations are edits and which picture was edited. Disable or remove Snapback and this extension's own snapback runs again.
+
 ### Differences from the reference
 
 - The reference runs classifier-free guidance on a second, unconditional model that sees no text, and lowers the guidance from 7 to 3 for the last steps. Here CFG above 1 runs the negative prompt on the same model, at one guidance value.
