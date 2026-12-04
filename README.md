@@ -79,7 +79,7 @@ Measured on an RTX 5090 at 1024x1024 with a distilled checkpoint at 12 steps: IN
 
 ## License
 
-[MIT](LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the ported code and the bundled files, which keep their own licenses.
+[AGPL-3.0](LICENSE), as Forge Neo and the FIBO 2 extension this one builds on. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the ported code and the bundled files.
 
 ## Credits
 

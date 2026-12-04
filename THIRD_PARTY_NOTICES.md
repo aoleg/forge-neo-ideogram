@@ -1,5 +1,7 @@
 # Third-Party Notices
 
+This extension is Copyright (C) 2026 ghleg and is licensed under the GNU Affero General Public License v3.0 (see `LICENSE`). It contains code ported or adapted from the works below, which are used under their own licenses.
+
 ## Ideogram 4 inference code
 
 `forge_ideogram4/native/transformer.py`, `schedule.py` and `text_engine.py` are ported from Ideogram's official Ideogram 4 inference code (https://github.com/ideogram-oss/ideogram4: `src/ideogram4/modeling_ideogram4.py`, `scheduler.py`, `sampler_configs.py` and `pipeline_ideogram4.py`), Copyright Ideogram, Inc., Apache License 2.0.
