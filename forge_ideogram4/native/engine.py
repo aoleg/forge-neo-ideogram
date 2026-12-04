@@ -1,0 +1,144 @@
+# Ideogram 4 support for Forge Neo
+# The Ideogram 4 diffusion engine: text-to-image, plain image-to-image on Forge's own path, and, for a checkpoint
+# with reference-image inputs, reference images: the img2img image and ImageStitch's, kept as latents the way Forge's
+# FLUX.2 engine keeps them (backend/diffusion_engine/flux2.py) and handed to the DiT in dynamic_args.ref_latents.
+
+import contextlib
+
+import torch
+from backend import memory_management
+from backend.args import dynamic_args
+from backend.diffusion_engine.base import ForgeDiffusionEngine, ForgeObjects
+from backend.misc.image_resize import resize_reference
+from backend.patcher.clip import CLIP
+from backend.patcher.unet import UnetPatcher
+from backend.patcher.vae import VAE
+
+from . import lora, schedule
+from .model import TEXT_ENCODER, Ideogram4
+from .text_engine import Ideogram4TextEngine
+
+# the loader's model flags, set from substrings of the checkpoint path and of the configuration folder's path; none
+# of them is Ideogram 4, and "klein" would swap the Automatic schedule for FLUX.2's
+LOADER_FLAGS = ("kontext", "edit", "qwen21", "klein", "wan", "pid", "anima", "krea2", "moss")
+
+DISTILLED_HINT = ("[Ideogram 4] this checkpoint has reference-image inputs: it is a distilled model, made for 12 steps "
+                  f"at CFG 1; set Schedule type to {schedule.TURBO_LABEL}")
+
+
+# a reference token is 32 x 32 pixels (transformer.to_reference_tokens)
+REFERENCE_MULTIPLE = 32
+# the model's limit on the reference tokens of one generation, all references together (20 references of 1024x1024)
+REFERENCE_TOKENS = 20480
+
+
+def within_budget(references: list) -> list:
+    """The leading references whose tokens fit the model's budget; says so when some do not."""
+    kept, tokens = [], 0
+    for latent in references:
+        tokens += (latent.shape[-2] // 2) * (latent.shape[-1] // 2)
+        if tokens > REFERENCE_TOKENS:
+            print(f"[Ideogram 4] the reference images exceed the model's {REFERENCE_TOKENS} reference tokens: the "
+                  f"first {len(kept)} of {len(references)} are used (lower Maximum Side Length for Reference Images)")
+            break
+        kept.append(latent)
+    return kept
+
+
+@contextlib.contextmanager
+def posterior_mean():
+    """While open, Forge's VAE encodes to the mean of its posterior instead of a sample of it. Without the class it
+    patches (another Forge Neo), encoding samples as before."""
+    try:
+        from backend.nn import vae as forge_vae
+    except ImportError:
+        forge_vae = None
+    distribution = getattr(forge_vae, "DiagonalGaussianDistribution", None)
+    if distribution is None or not hasattr(distribution, "mode"):
+        yield
+        return
+    sample = distribution.sample
+    distribution.sample = distribution.mode
+    try:
+        yield
+    finally:
+        distribution.sample = sample
+
+
+class Ideogram4Engine(ForgeDiffusionEngine):
+    matched_guesses = [Ideogram4]
+
+    def __init__(self, estimated_config, huggingface_components):
+        super().__init__(estimated_config, huggingface_components)
+
+        clip = CLIP(model_dict={TEXT_ENCODER: huggingface_components["text_encoder"]},
+                    tokenizer_dict={TEXT_ENCODER: huggingface_components["tokenizer"]})
+
+        vae = VAE(model=huggingface_components["vae"], is_flux2=True)
+
+        unet = UnetPatcher.from_model(model=huggingface_components["transformer"], diffusers_scheduler=None,
+                                      k_predictor=self._get_predictor(), config=estimated_config)
+
+        self.text_engine_ideogram4 = Ideogram4TextEngine(text_encoder=getattr(clip.cond_stage_model, TEXT_ENCODER),
+                                                         tokenizer=getattr(clip.tokenizer, TEXT_ENCODER))
+
+        self.forge_objects = ForgeObjects(unet=unet, clip=clip, vae=vae, clipvision=None)
+        self.forge_objects_original = self.forge_objects.shallow_copy()
+        self.forge_objects_after_applying_lora = self.forge_objects.shallow_copy()
+
+        for flag in LOADER_FLAGS:
+            if hasattr(dynamic_args, flag):
+                setattr(dynamic_args, flag, False)
+        self.is_ideogram4 = True
+        # Forge's LoRA extension is imported by now, whatever the extensions' load order was
+        lora.ensure_installed()
+
+        # reference-image inputs: a checkpoint either has them or not
+        self.ideogram4_references = hasattr(huggingface_components["transformer"], "ref_latent_proj")
+        if self.ideogram4_references:
+            print(DISTILLED_HINT)
+
+    @torch.inference_mode()
+    def get_learned_conditioning(self, prompt):
+        memory_management.load_model_gpu(self.forge_objects.clip.patcher)
+
+        if not getattr(prompt, "is_negative_prompt", False):
+            # the references of this generation, as Forge's FLUX.2 engine hands them to its DiT: the img2img image
+            # first, then ImageStitch's. Kept whatever "[Ideogram 4] Enable Reference" says: the DiT reads the
+            # setting itself, so switching it needs no new conditioning
+            references = []
+            if self.ideogram4_references:
+                references = [*self.ref_latents]
+                if self.ini_latent is not None:
+                    references.insert(0, self.ini_latent)
+            self.ini_latent = None
+            dynamic_args.ref_latents = within_budget(references)
+
+        return self.text_engine_ideogram4(prompt)
+
+    @torch.inference_mode()
+    def encode_first_stage(self, x: torch.Tensor):
+        if not self.ideogram4_references:
+            return super().encode_first_stage(x)
+        # a reference is the mean of the autoencoder's posterior, at a size whose sides are whole reference tokens;
+        # Forge samples the posterior with an unseeded generator, which would make an edit depend on what ran before
+        reference = resize_reference(x[:1], REFERENCE_MULTIPLE)
+        with posterior_mean():
+            self.store_reference(self._encode_first_stage(reference).cpu())
+        if dynamic_args.is_referencing:
+            return None
+        return self._encode_first_stage(x)
+
+    def set_shift(self, shift: float = None, width: int = 1024, height: int = 1024, *args, **kwargs):
+        # Forge calls this before every sampling pass (Hires fix too) with its size. No Shift slider: the schedule
+        # follows the image size, as in the reference. The Ideogram 4 schedule types read the size itself; every
+        # other one runs on the predictor's time shift, set to the same mean (schedule.py)
+        schedule.set_size(width, height)
+        shift = schedule.shift_of(width, height)
+        self.forge_objects.unet.model.predictor.set_parameters(shift=shift)
+        memory_management.logger.debug(f"[Ideogram 4] shift {shift:.4f} for {width}x{height}")
+
+    @torch.inference_mode()
+    def get_prompt_lengths_on_ui(self, prompt: str) -> tuple[int, int]:
+        token_count = self.text_engine_ideogram4.tokenize(prompt)
+        return token_count, max(999, token_count)

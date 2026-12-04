@@ -1,0 +1,27 @@
+# Private session records, credentials and generated media
+.local/
+work/
+outputs/
+.env
+.env.*
+*.pem
+*.key
+
+# Python and tooling caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.ruff_cache/
+.pytest_cache/
+
+# Local packages and model weights
+*.zip
+*.safetensors
+*.gguf
+
+# Local notes, docs and tests
+AGENTS*.md
+docs/
+tests/
