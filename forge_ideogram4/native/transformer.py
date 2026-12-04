@@ -18,9 +18,9 @@
 #
 #
 # A checkpoint may have reference-image inputs (ref_latent_proj, reference_latent_indicator): the pictures an edit
-# starts from, as tokens of 4 x 4 latent patches between the text and the image. These were not ported from code:
-# their wiring (token layout, positions, indicator rows, time embedding) was measured on such a checkpoint, as the
-# one under which the DiT best denoises a noised picture given the clean picture as its reference.
+# starts from, as tokens of 4 x 4 latent patches between the text and the image. Their wiring (token layout,
+# positions, indicator rows, the shared time embedding, the chat turn without the assistant's header) is that of
+# Ideogram's inference code for that model (Apache-2.0).
 #
 # Two paths through every block: the eager one, the reference's arithmetic, and a fused one on comfy-kitchen's kernels
 # (kernels.py) that forward decides on once per call (kernels.fused). The fused path computes in the model's dtype
@@ -41,12 +41,15 @@ IMAGE_POSITION_OFFSET = 65536
 ROLE_TEXT, ROLE_IMAGE = 0, 1
 PATCH = 2
 # reference images (the checkpoints with ref_latent_proj). A reference token is 2 x 2 latent cells; rows of
-# reference_latent_indicator: any other token, a reference token. Reference tokens take plain grid positions on
-# plane 0, without the image offset: the first reference from the origin, the others apart from it (the DiT takes
-# the reference at the origin for the picture it works on)
+# reference_latent_indicator: any other token, a reference token. Reference tokens take positions right after the
+# text's, without the image offset (reference_starts)
 REF_GROUP = 2
 MARK_OTHER, MARK_REFERENCE = 0, 1
-REF_GAP = 0
+# the text engine ends every prompt with the assistant's header, "<|im_start|>assistant\n": three tokens. The model
+# was trained with it for text-to-image and without it for a prompt that comes with reference images. The text
+# encoder is causal, so the features of the tokens before the header are the same with and without it, and leaving
+# its three rows out here is the prompt encoded without it
+GENERATION_TOKENS = 3
 T_SCALE = 1e4
 QK_EPS = 1e-5
 TEXT_EPS = 1e-6
@@ -92,27 +95,25 @@ def _grid(frame, gh, gw, device):
     return torch.stack([torch.full_like(h, frame), h, w], dim=1)
 
 
-def reference_origins(grids):
-    """Where the grid of each reference starts, (row, column), for grids [(rows, columns)] in order: the first at
-    the origin, each next one REF_GAP columns to the right of the one before."""
-    origins, column = [], 0
-    for _, columns in grids:
-        origins.append((0, column))
-        column += columns + REF_GAP
-    return origins
+def reference_starts(text_len, grids):
+    """The position the grid of each reference starts at, on all three axes, for grids [(rows, columns)] in order.
+    They are Qwen3-VL's own positions of images that follow a text: the first reference starts where the text
+    ends, and each next one a step past the longer side of the one before (the step is the position of the
+    vision-start token Qwen3-VL puts before an image)."""
+    starts, start = [], text_len
+    for rows, columns in grids:
+        starts.append(start)
+        start += max(rows, columns) + 1
+    return starts
 
 
 def position_ids(text_len, gh, gw, device, references=()):
     """(L, 3) positions (t, h, w) of the sequence text, references, image: text token i at (i, i, i); a reference,
-    a grid (rows, columns), row-major at (0, h, w) from its origin; the image row-major at (0, h, w) past the
-    offset."""
+    a grid (rows, columns), row-major at (0, h, w) + its start on every axis; the image row-major at (0, h, w)
+    past the offset."""
     text = torch.arange(text_len, device=device)[:, None].expand(text_len, 3)
-    refs = []
-    for (rh, rw), (row, column) in zip(references, reference_origins(references)):
-        ids = _grid(0, rh, rw, device)
-        ids[:, 1] += row
-        ids[:, 2] += column
-        refs.append(ids)
+    refs = [_grid(0, rh, rw, device) + start
+            for (rh, rw), start in zip(references, reference_starts(text_len, references))]
     return torch.cat([text, *refs, _grid(0, gh, gw, device) + IMAGE_POSITION_OFFSET])
 
 
@@ -415,6 +416,9 @@ class Ideogram4DiT(nn.Module):
             marks = self.reference_latent_indicator(torch.arange(2, device=device)).float()
             role_text, role_image = role_text + marks[MARK_OTHER], role_image + marks[MARK_OTHER]
             role_reference = (roles[ROLE_TEXT] + marks[MARK_REFERENCE]).to(dtype)
+        if refs and 0 < GENERATION_TOKENS < context.shape[1]:
+            # a prompt with reference images has no assistant's header (GENERATION_TOKENS)
+            context = context[:, :-GENERATION_TOKENS]
         text = self.llm_cond_proj(self.llm_cond_norm(context.to(device=device, dtype=dtype))) + role_text.to(dtype)
         image = self.input_proj(to_tokens(x).to(dtype)) + role_image.to(dtype)
         text_len = text.shape[1]

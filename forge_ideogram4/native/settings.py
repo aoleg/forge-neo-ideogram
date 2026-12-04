@@ -7,6 +7,9 @@
 # that have reference-image inputs: on, the img2img image (and the ones ImageStitch adds) are reference images, and
 # the prompt says what to make of them; off, img2img is plain image-to-image. The DiT reads it at every step
 # (transformer.py), so it also works as an override of a single generation.
+#
+# "[Ideogram 4] Snapback" and its two sliders: after an edit, the pixels the edit did not change are put back from
+# the picture that was edited (snapback.py).
 
 OPTION = "ideogram4_do_reference"
 DEFAULT = True
@@ -14,6 +17,15 @@ LABEL = "[Ideogram 4] Enable Reference"
 FUSED_OPTION = "ideogram4_fused_kernels"
 FUSED_DEFAULT = True
 FUSED_LABEL = "[Ideogram 4] Fused kernels"
+SNAPBACK_OPTION = "ideogram4_snapback"
+SNAPBACK_DEFAULT = True
+SNAPBACK_LABEL = "[Ideogram 4] Snapback"
+THRESHOLD_OPTION = "ideogram4_snapback_threshold"
+THRESHOLD_DEFAULT = 15
+THRESHOLD_LABEL = "[Ideogram 4] Snapback change threshold"
+FEATHER_OPTION = "ideogram4_snapback_feather"
+FEATHER_DEFAULT = 60
+FEATHER_LABEL = "[Ideogram 4] Snapback feather"
 # a page under Settings -> Extensions: a section with no category lands there
 SECTION = ("ideogram4", "Ideogram 4")
 # where the user finds them, for console messages
@@ -37,7 +49,27 @@ def fused_enabled() -> bool:
     return bool(_get(FUSED_OPTION, FUSED_DEFAULT))
 
 
+def snapback_enabled() -> bool:
+    return bool(_get(SNAPBACK_OPTION, SNAPBACK_DEFAULT))
+
+
+def _number(option: str, default: float, low: float, high: float) -> float:
+    try:
+        return min(max(float(_get(option, default)), low), high)
+    except (TypeError, ValueError):
+        return float(default)
+
+
+def snapback_threshold() -> float:
+    return _number(THRESHOLD_OPTION, THRESHOLD_DEFAULT, 1.0, 255.0)
+
+
+def snapback_feather() -> float:
+    return _number(FEATHER_OPTION, FEATHER_DEFAULT, 0.0, 512.0)
+
+
 def register() -> None:
+    import gradio as gr
     from modules import shared
     from modules.options import OptionInfo
 
@@ -51,3 +83,19 @@ def register() -> None:
         info = info.info("comfy-kitchen fused norms, RoPE and SwiGLU in the DiT (bf16 and INT8 ConvRot files on CUDA) ; "
                          "off runs the plain path, for comparisons")
         shared.opts.add_option(FUSED_OPTION, info)
+    if SNAPBACK_OPTION not in shared.opts.data_labels:
+        info = OptionInfo(SNAPBACK_DEFAULT, SNAPBACK_LABEL, section=SECTION)
+        info = info.info("after an edit in img2img, put back the pixels the edit did not change from the picture "
+                         "that was edited ; turn off for a restyle of the whole picture")
+        shared.opts.add_option(SNAPBACK_OPTION, info)
+    if THRESHOLD_OPTION not in shared.opts.data_labels:
+        info = OptionInfo(THRESHOLD_DEFAULT, THRESHOLD_LABEL, gr.Slider, {"minimum": 1, "maximum": 64, "step": 1},
+                          section=SECTION)
+        info = info.info("how different a pixel must be to count as changed, 0 to 255 ; lower keeps subtler changes "
+                         "of the edit, higher puts more of the original back")
+        shared.opts.add_option(THRESHOLD_OPTION, info)
+    if FEATHER_OPTION not in shared.opts.data_labels:
+        info = OptionInfo(FEATHER_DEFAULT, FEATHER_LABEL, gr.Slider, {"minimum": 0, "maximum": 200, "step": 5},
+                          section=SECTION)
+        info = info.info("width in pixels of the blend around a changed area")
+        shared.opts.add_option(FEATHER_OPTION, info)

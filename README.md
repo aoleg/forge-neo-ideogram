@@ -11,11 +11,12 @@ Generate with **[Ideogram 4](https://github.com/ideogram-oss/ideogram4)** inside
 
 - **Native model** - the Ideogram 4 DiT, ported from Ideogram's inference code, with the Qwen3-VL 8B text encoder and the FLUX.2 autoencoder Forge Neo already has
 - **bf16 and INT8 ConvRot** safetensors, in ComfyUI's key layout or the diffusers one (separate `to_q`, `to_k` and `to_v` projections, which are stacked at load)
-- **Ideogram's own schedules** as Schedule types: **Ideogram 4 Default**, **Ideogram 4 Turbo** and **Ideogram 4 Quality**, which follow the picture's size as the reference does
+- **Ideogram's own schedules** as Schedule types: **Ideogram 4 Default**, **Ideogram 4 Turbo**, **Ideogram 4 Quality** and **Ideogram 4 Edit**, which follow the picture's size as the reference does
 - **Fused kernels** - the DiT runs on comfy-kitchen's fused kernels, see [Fused Kernels](#fused-kernels)
 - **ideogram4** UI preset
 - **LoRAs** on Forge Neo's own LoRA path, trained on either key layout
 - **Reference images**, for the checkpoints that have reference-image inputs: the img2img picture and the pictures of ImageStitch are images to edit or to combine, see [Reference Images](#reference-images)
+- **Snapback** for edits: what an edit did not change is put back from the original, pixel for pixel, see [Snapback](#snapback)
 
 ## Installation
 
@@ -44,9 +45,9 @@ Select the **ideogram4** UI preset. Its defaults are the reference's default pre
 | Turbo | 12 | 7 | Euler | Ideogram 4 Turbo |
 | Quality | 48 | 7 | Euler | Ideogram 4 Quality |
 
-A distilled checkpoint, made for 12 steps without guidance, runs at **12 steps, CFG 1, Euler, Ideogram 4 Turbo**. The console says so when the model loads, which in Forge Neo is at the first **Generate**, not when you select the checkpoint.
+The distilled checkpoint with reference-image inputs, made for 12 steps without guidance, runs at **12 steps, CFG 1, Euler, Ideogram 4 Edit**, for text-to-image as well as for edits: that schedule is the model's own preset in Ideogram's code. The console says so when the model loads, which in Forge Neo is at the first **Generate**, not when you select the checkpoint.
 
-There is no Shift slider: the three Ideogram 4 schedules set their noise levels from the picture's size, Hires. fix pass included. Every other Schedule type (Simple, Beta, Automatic...) runs on Forge Neo's own flow schedule with a shift that follows the same size rule, which stays close to **Ideogram 4 Default**.
+There is no Shift slider: the Ideogram 4 schedules set their noise levels from the picture's size, Hires. fix pass included. Every other Schedule type (Simple, Beta, Automatic...) runs on Forge Neo's own flow schedule with a shift that follows the same size rule, which stays close to **Ideogram 4 Default**, or, with the distilled checkpoint, to **Ideogram 4 Edit**.
 
 The prompt is plain text or one of Ideogram's structured JSON captions. Prompt emphasis such as `(word:1.2)` is not applied. If you use sd-dynamic-prompts, note that it reads the braces of a JSON caption as its own syntax.
 
@@ -54,18 +55,33 @@ The prompt is plain text or one of Ideogram's structured JSON captions. Prompt e
 
 A checkpoint with reference-image inputs edits a picture, or combines several, as the prompt says. Its reference images are the picture of **img2img** and the pictures added under **ImageStitch**, in that order.
 
-- To edit one picture, use img2img: set **Denoising strength** to 1 and the size to the picture's, and describe the change, and what to keep, in the prompt.
+- To edit one picture, use img2img: set **Denoising strength** to 1 and the size to the picture's, and describe the change, and what to keep, in the prompt. The model sees the picture at the size of the output, not at Forge Neo's **Maximum Side Length for Reference Images**: it can only keep what it is not asked to change when the two match. A side that is not a multiple of 32 is padded with its edge pixels for the model, so every pixel keeps its place.
+- To go on editing, send the result back to img2img and describe the next change.
 - To combine pictures, enable **ImageStitch** in txt2img or img2img and add them. The prompt refers to them by position: "image 1", "image 2", and so on.
-- Forge Neo resizes every reference to **Maximum Side Length for Reference Images** (Settings > Stable Diffusion), with sides in multiples of 32. All references together may take 20480 reference tokens, one token per 32x32 pixels: twenty pictures of 1024x1024.
+- Forge Neo resizes the pictures of ImageStitch to **Maximum Side Length for Reference Images** (Settings > Stable Diffusion), with sides in multiples of 32. All references together may take 20480 reference tokens, one token per 32x32 pixels: twenty pictures of 1024x1024.
 - Every reference adds to the work of each step: one of 1024x1024 costs about 40 % more time at 1024x1024.
+- With reference images the prompt goes to the model without the assistant turn that ends a text-to-image prompt, as in Ideogram's code. The extension does that by itself.
 
 **[Ideogram 4] Enable Reference** under **Settings > Extensions > Ideogram 4** is on by default. Turn it off for plain image-to-image, where the picture is only the starting point of the denoising.
+
+### Snapback
+
+An edit model writes a whole new picture for every edit, so even the parts it was told to keep come back slightly different, and over a chain of edits that adds up. Snapback, which Ideogram's own pipeline runs by default, puts those parts back from the original after the edit: it marks what the edit changed (the difference of the two pictures, blurred so that re-drawn texture does not count), blends the edit in over a soft edge around that area, and takes every other pixel from the original, unchanged. When you edit a result again, only the areas an edit touches are ever generated.
+
+It runs for an edit in img2img (whole picture, **Enable Reference** on), and the picture's infotext says so. Inpainting has its own mask and is left alone, and so are pictures made with ImageStitch only, which have no original of their size.
+
+Under **Settings > Extensions > Ideogram 4**:
+
+- **[Ideogram 4] Snapback** - on by default. Turn it off for an edit that restyles the whole picture: a subtle overall change can be partly undone. Turn it off as well to remove or change something thin, such as a necklace chain, a wire or fine lettering: the blur that keeps re-drawn texture from counting also hides a change a few pixels wide, so the thin part comes back from the original while the larger parts of the same object go. The console tells you when an edit changed more than half of the picture.
+- **[Ideogram 4] Snapback change threshold** - 15 by default, on the 0 to 255 scale. Lower it when a subtle change you asked for is missing from the result; raise it when too much of the picture is treated as changed.
+- **[Ideogram 4] Snapback feather** - 60 pixels by default: the width of the blend around a changed area.
 
 ### Differences from the reference
 
 - The reference runs classifier-free guidance on a second, unconditional model that sees no text, and lowers the guidance from 7 to 3 for the last steps. Here CFG above 1 runs the negative prompt on the same model, at one guidance value.
 - Each prompt is encoded alone and never padded; a positive and a negative prompt of different lengths run as two passes.
-- The reference-image inputs are wired by measurement on a checkpoint that has them, not from reference code: the layout under which the model best restores a noised picture from a clean copy of it. One reference image is the well-measured case. Several work too, and the prompt's "image 1" and "image 2" find the right pictures, but where the model expects the second and later ones is the least certain part.
+- The reference makes an edit at the size of the first reference image, always from pure noise. Here the size is the one you set, and with **Denoising strength** below 1 the edit starts from the noised picture.
+- The pictures of ImageStitch are resized by Forge Neo's rule, to an area, where the reference takes every reference at its own size.
 
 ## Fused Kernels
 
@@ -85,7 +101,7 @@ Measured on an RTX 5090 at 1024x1024 with a distilled checkpoint at 12 steps: IN
 
 ## Credits
 
-- [Ideogram](https://github.com/ideogram-oss/ideogram4) for the model and its inference code, which the DiT and the schedules are ported from
+- [Ideogram](https://github.com/ideogram-oss/ideogram4) for the model and its inference code, which the DiT, the schedules, the reference-image inputs and snapback are ported from
 - [Whatwhatio](https://github.com/Whatwhatio/forge-neo-ideogram4) for the first Ideogram 4 extension for Forge Neo
 - [eduardoabreu81](https://github.com/eduardoabreu81/fibo2-forge-neo) for the FIBO 2 extension, whose way of adding a model to Forge Neo at runtime this one follows
 - [Haoming02](https://github.com/Haoming02/sd-webui-forge-classic) for Forge Neo, and [Comfy-Org](https://github.com/Comfy-Org) for ComfyUI's key layout and comfy-kitchen

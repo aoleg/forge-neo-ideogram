@@ -23,13 +23,34 @@ from .text_engine import Ideogram4TextEngine
 LOADER_FLAGS = ("kontext", "edit", "qwen21", "klein", "wan", "pid", "anima", "krea2", "moss")
 
 DISTILLED_HINT = ("[Ideogram 4] this checkpoint has reference-image inputs: it is a distilled model, made for 12 steps "
-                  f"at CFG 1; set Schedule type to {schedule.TURBO_LABEL}")
+                  f"at CFG 1; set Schedule type to {schedule.EDIT_LABEL}")
 
 
 # a reference token is 32 x 32 pixels (transformer.to_reference_tokens)
 REFERENCE_MULTIPLE = 32
 # the model's limit on the reference tokens of one generation, all references together (20 references of 1024x1024)
 REFERENCE_TOKENS = 20480
+# the largest reference the reference code takes at its own size
+REFERENCE_PIXELS = 4096 * 4096
+
+
+def edited_picture(x: torch.Tensor) -> torch.Tensor:
+    """The img2img picture as a reference, at the size of the output. It is the picture an edit works on, and the
+    model keeps what it is not asked to change only when the reference and the output are the same picture cell for
+    cell: Forge's Maximum Side Length for Reference Images would hand it over smaller than the output. A side that
+    is not whole reference tokens (32 pixels) is padded with its edge pixels up to the next whole token, so every
+    pixel keeps its place; the reference code shrinks the picture to whole tokens instead, which it can afford
+    because it generates at that size and resizes afterwards. Only a picture past the model's limit is shrunk."""
+    height, width = x.shape[-2:]
+    scale = (REFERENCE_PIXELS / float(width * height)) ** 0.5
+    if scale < 1.0:
+        size = tuple(max(REFERENCE_MULTIPLE, int(side * scale) // REFERENCE_MULTIPLE * REFERENCE_MULTIPLE)
+                     for side in (height, width))
+        return torch.nn.functional.interpolate(x, size=size, mode="bicubic", antialias=True).clamp(-1.0, 1.0)
+    pad_h, pad_w = (-height) % REFERENCE_MULTIPLE, (-width) % REFERENCE_MULTIPLE
+    if not (pad_h or pad_w):
+        return x
+    return torch.nn.functional.pad(x, (0, pad_w, 0, pad_h), mode="replicate")
 
 
 def within_budget(references: list) -> list:
@@ -121,8 +142,12 @@ class Ideogram4Engine(ForgeDiffusionEngine):
         if not self.ideogram4_references:
             return super().encode_first_stage(x)
         # a reference is the mean of the autoencoder's posterior, at a size whose sides are whole reference tokens;
-        # Forge samples the posterior with an unseeded generator, which would make an edit depend on what ran before
-        reference = resize_reference(x[:1], REFERENCE_MULTIPLE)
+        # Forge samples the posterior with an unseeded generator, which would make an edit depend on what ran before.
+        # ImageStitch's pictures are resized by Forge's own rule, the img2img picture is not
+        if dynamic_args.is_referencing:
+            reference = resize_reference(x[:1], REFERENCE_MULTIPLE)
+        else:
+            reference = edited_picture(x[:1])
         with posterior_mean():
             self.store_reference(self._encode_first_stage(reference).cpu())
         if dynamic_args.is_referencing:
@@ -140,9 +165,13 @@ class Ideogram4Engine(ForgeDiffusionEngine):
     def set_shift(self, shift: float = None, width: int = 1024, height: int = 1024, *args, **kwargs):
         # Forge calls this before every sampling pass (Hires fix too) with its size. No Shift slider: the schedule
         # follows the image size, as in the reference. The Ideogram 4 schedule types read the size itself; every
-        # other one runs on the predictor's time shift, set to the same mean (schedule.py)
+        # other one runs on the predictor's time shift, set to the same mean (schedule.py): the default preset's,
+        # or, for a checkpoint with reference-image inputs, its own preset's
         schedule.set_size(width, height)
-        shift = schedule.shift_of(width, height)
+        if getattr(self, "ideogram4_references", False):
+            shift = schedule.shift_of(width, height, schedule.EDIT_MU, schedule.EDIT_ALPHA)
+        else:
+            shift = schedule.shift_of(width, height)
         self.forge_objects.unet.model.predictor.set_parameters(shift=shift)
         memory_management.logger.debug(f"[Ideogram 4] shift {shift:.4f} for {width}x{height}")
 
