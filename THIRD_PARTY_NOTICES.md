@@ -4,7 +4,7 @@ This extension is Copyright (C) 2026 ghleg and is licensed under the GNU Affero 
 
 ## Ideogram 4 inference code
 
-`forge_ideogram4/native/transformer.py`, `schedule.py` and `text_engine.py` are ported from Ideogram's official Ideogram 4 inference code (https://github.com/ideogram-oss/ideogram4: `src/ideogram4/modeling_ideogram4.py`, `scheduler.py`, `sampler_configs.py` and `pipeline_ideogram4.py`), Copyright Ideogram, Inc., Apache License 2.0.
+`forge_ideogram4/native/transformer.py`, `schedule.py` and `text_engine.py` are ported from Ideogram's official Ideogram 4 inference code (https://github.com/ideogram-oss/ideogram4: `src/ideogram4/modeling_ideogram4.py`, `scheduler.py`, `sampler_configs.py` and `pipeline_ideogram4.py`), and the latent statistics in `latent_norm.py` are those of its `latent_norm.py`, Copyright Ideogram, Inc., Apache License 2.0.
 
 ## FIBO 2 for Forge Neo
 

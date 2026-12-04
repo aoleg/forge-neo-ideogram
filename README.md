@@ -32,6 +32,8 @@ Generate with **[Ideogram 4](https://github.com/ideogram-oss/ideogram4)** inside
 
 Select the diffusion model as the Checkpoint, and the text encoder and the autoencoder under **VAE / Text Encoder**. The model weights are under Ideogram's non-commercial license.
 
+The autoencoder is FLUX.2's, but Ideogram 4 normalizes its latents with its own statistics, not with the ones stored in the FLUX.2 file. The extension applies Ideogram's, whatever the autoencoder file carries, so the stock `flux2-vae.safetensors` is the right file; without that the pictures come out grainy.
+
 ## Recommended Settings
 
 Select the **ideogram4** UI preset. Its defaults are the reference's default preset.
@@ -42,7 +44,7 @@ Select the **ideogram4** UI preset. Its defaults are the reference's default pre
 | Turbo | 12 | 7 | Euler | Ideogram 4 Turbo |
 | Quality | 48 | 7 | Euler | Ideogram 4 Quality |
 
-A distilled checkpoint, made for 12 steps without guidance, runs at **12 steps, CFG 1, Euler, Ideogram 4 Turbo**. The console says so when it loads one.
+A distilled checkpoint, made for 12 steps without guidance, runs at **12 steps, CFG 1, Euler, Ideogram 4 Turbo**. The console says so when the model loads, which in Forge Neo is at the first **Generate**, not when you select the checkpoint.
 
 There is no Shift slider: the three Ideogram 4 schedules set their noise levels from the picture's size, Hires. fix pass included. Every other Schedule type (Simple, Beta, Automatic...) runs on Forge Neo's own flow schedule with a shift that follows the same size rule, which stays close to **Ideogram 4 Default**.
 

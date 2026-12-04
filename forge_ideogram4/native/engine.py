@@ -14,7 +14,7 @@ from backend.patcher.clip import CLIP
 from backend.patcher.unet import UnetPatcher
 from backend.patcher.vae import VAE
 
-from . import lora, schedule
+from . import latent_norm, lora, schedule
 from .model import TEXT_ENCODER, Ideogram4
 from .text_engine import Ideogram4TextEngine
 
@@ -128,6 +128,14 @@ class Ideogram4Engine(ForgeDiffusionEngine):
         if dynamic_args.is_referencing:
             return None
         return self._encode_first_stage(x)
+
+    def _encode_first_stage(self, x: torch.Tensor):
+        # the autoencoder hands its latents out in its own statistics; the model has its own (latent_norm.py)
+        return latent_norm.from_autoencoder(super()._encode_first_stage(x), self.forge_objects.vae.first_stage_model)
+
+    @torch.inference_mode()
+    def decode_first_stage(self, x: torch.Tensor):
+        return super().decode_first_stage(latent_norm.to_autoencoder(x, self.forge_objects.vae.first_stage_model))
 
     def set_shift(self, shift: float = None, width: int = 1024, height: int = 1024, *args, **kwargs):
         # Forge calls this before every sampling pass (Hires fix too) with its size. No Shift slider: the schedule
