@@ -32,7 +32,33 @@ except Exception:
     traceback.print_exc()
 
 if ENABLED:
-    from modules import scripts
+    from modules import script_callbacks, scripts
+
+    from forge_ideogram4.native import distilled as _distilled
+
+    # the page switch to the distilled checkpoint's settings when it is selected (distilled.py)
+    script_callbacks.on_before_ui(_distilled.reset)
+    script_callbacks.on_after_component(_distilled.capture)
+    script_callbacks.on_script_unloaded(_distilled.reset)
+
+    class Ideogram4Distilled(scripts.Script):
+        """The distilled checkpoint's own settings for a job still on the base preset's (distilled.py)."""
+
+        def title(self):
+            return "Ideogram 4 Distilled settings"
+
+        def show(self, is_img2img):
+            return scripts.AlwaysVisible
+
+        def process(self, p, *args):
+            try:
+                from forge_ideogram4.native import distilled
+
+                distilled.apply(p)
+            except Exception:
+                # the job runs with the settings it was given
+                print("[Ideogram 4] the distilled settings were not applied:")
+                traceback.print_exc()
 
     class Ideogram4Snapback(scripts.Script):
         def title(self):

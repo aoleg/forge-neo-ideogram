@@ -26,6 +26,9 @@ THRESHOLD_LABEL = "[Ideogram 4] Snapback change threshold"
 FEATHER_OPTION = "ideogram4_snapback_feather"
 FEATHER_DEFAULT = 60
 FEATHER_LABEL = "[Ideogram 4] Snapback feather"
+DISTILLED_OPTION = "ideogram4_distilled_settings"
+DISTILLED_DEFAULT = True
+DISTILLED_LABEL = "[Ideogram 4] Distilled checkpoint: its own settings"
 # a page under Settings -> Extensions: a section with no category lands there
 SECTION = ("ideogram4", "Ideogram 4")
 # where the user finds them, for console messages
@@ -51,6 +54,10 @@ def fused_enabled() -> bool:
 
 def snapback_enabled() -> bool:
     return bool(_get(SNAPBACK_OPTION, SNAPBACK_DEFAULT))
+
+
+def distilled_enabled() -> bool:
+    return bool(_get(DISTILLED_OPTION, DISTILLED_DEFAULT))
 
 
 def _number(option: str, default: float, low: float, high: float) -> float:
@@ -83,6 +90,12 @@ def register() -> None:
         info = info.info("comfy-kitchen fused norms, RoPE and SwiGLU in the DiT (bf16 and INT8 ConvRot files on CUDA) ; "
                          "off runs the plain path, for comparisons")
         shared.opts.add_option(FUSED_OPTION, info)
+    if DISTILLED_OPTION not in shared.opts.data_labels:
+        info = OptionInfo(DISTILLED_DEFAULT, DISTILLED_LABEL, section=SECTION)
+        info = info.info("selecting the distilled checkpoint sets Steps, CFG and Schedule type to 12, 1, Ideogram 4 Edit "
+                         "when they are still the preset's 20, 7, Ideogram 4 Default, and a job on those is switched "
+                         "too ; other values are kept")
+        shared.opts.add_option(DISTILLED_OPTION, info)
     if SNAPBACK_OPTION not in shared.opts.data_labels:
         info = OptionInfo(SNAPBACK_DEFAULT, SNAPBACK_LABEL, section=SECTION)
         info = info.info("after an edit in img2img, put back the pixels the edit did not change from the picture "

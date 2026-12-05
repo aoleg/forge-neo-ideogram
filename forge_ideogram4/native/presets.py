@@ -10,8 +10,9 @@ from . import schedule
 
 PRESET = "ideogram4"
 
-# the reference's default preset, V4_DEFAULT_20: 20 Euler steps on its own schedule at guidance 7. A distilled
-# checkpoint wants its own step count at CFG 1, set by hand or in Settings -> UI Presets
+# the reference's default preset, V4_DEFAULT_20: 20 Euler steps on its own schedule at guidance 7. The distilled
+# checkpoint wants 12 steps at CFG 1 on Ideogram 4 Edit; a job still on these values is switched to those
+# (distilled.py), since Forge Neo keeps one set of values per UI preset, not per checkpoint
 SAMPLER = "Euler"
 SCHEDULER = schedule.DEFAULT_LABEL
 STEPS = 20

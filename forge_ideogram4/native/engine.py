@@ -14,7 +14,7 @@ from backend.patcher.clip import CLIP
 from backend.patcher.unet import UnetPatcher
 from backend.patcher.vae import VAE
 
-from . import latent_norm, lora, schedule
+from . import latent_norm, lora, schedule, settings
 from .model import TEXT_ENCODER, Ideogram4
 from .text_engine import Ideogram4TextEngine
 
@@ -23,7 +23,8 @@ from .text_engine import Ideogram4TextEngine
 LOADER_FLAGS = ("kontext", "edit", "qwen21", "klein", "wan", "pid", "anima", "krea2", "moss")
 
 DISTILLED_HINT = ("[Ideogram 4] this checkpoint has reference-image inputs: it is a distilled model, made for 12 steps "
-                  f"at CFG 1; set Schedule type to {schedule.EDIT_LABEL}")
+                  f"at CFG 1 on {schedule.EDIT_LABEL}; a job still on the preset's 20 steps at CFG 7 is switched to "
+                  f"those ({settings.PAGE})")
 
 
 # a reference token is 32 x 32 pixels (transformer.to_reference_tokens)
