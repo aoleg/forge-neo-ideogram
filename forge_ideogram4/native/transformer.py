@@ -17,10 +17,10 @@
 # rotary embedding is applied in float32, not in the compute dtype.
 #
 #
-# A checkpoint may have reference-image inputs (ref_latent_proj, reference_latent_indicator): the pictures an edit
+# Ideogram 4.6 dev has reference-image inputs (ref_latent_proj, reference_latent_indicator): the pictures an edit
 # starts from, as tokens of 4 x 4 latent patches between the text and the image. Their wiring (token layout,
 # positions, indicator rows, the shared time embedding, the chat turn without the assistant's header) is that of
-# Ideogram's inference code for that model (Apache-2.0).
+# Ideogram 4.6's inference code (IDEOGRAM46_SOURCE in native/__init__.py, Apache-2.0).
 #
 # Two paths through every block: the eager one, the reference's arithmetic, and a fused one on comfy-kitchen's kernels
 # (kernels.py) that forward decides on once per call (kernels.fused). The fused path computes in the model's dtype
@@ -366,7 +366,7 @@ class Ideogram4DiT(nn.Module):
         self.adaln_proj = nn.Linear(dim, adaln_dim, bias=True)
         self.embed_image_indicator = nn.Embedding(2, dim)
         if ref_in_channels:
-            # the inputs of reference-image tokens (4 x 4 latent patches), in the checkpoints that have them
+            # the inputs of reference-image tokens (4 x 4 latent patches), in Ideogram 4.6 dev
             self.ref_latent_proj = nn.Linear(ref_in_channels, dim, bias=True)
             self.reference_latent_indicator = nn.Embedding(2, dim)
         self.layers = nn.ModuleList([Block(dim, num_attention_heads, intermediate_size, adaln_dim, norm_eps,

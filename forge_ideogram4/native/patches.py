@@ -10,6 +10,7 @@ from backend import loader
 from backend.nn import krea
 from huggingface_guess import detection, model_list
 
+from .. import __version__
 from . import model
 from .checkpoints import check_text_encoder, check_vae, to_native_layout
 from .engine import Ideogram4Engine
@@ -133,4 +134,4 @@ def apply() -> None:
     lora.install()
 
     _applied = True
-    print(f"[Ideogram 4] native backend enabled (torch {torch.__version__})")
+    print(f"[Ideogram 4] native backend {__version__} enabled (torch {torch.__version__})")

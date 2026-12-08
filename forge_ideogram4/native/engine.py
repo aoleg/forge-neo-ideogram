@@ -1,6 +1,6 @@
 # Ideogram 4 support for Forge Neo
-# The Ideogram 4 diffusion engine: text-to-image, plain image-to-image on Forge's own path, and, for a checkpoint
-# with reference-image inputs, reference images: the img2img image and ImageStitch's, kept as latents the way Forge's
+# The Ideogram 4 diffusion engine: text-to-image, plain image-to-image on Forge's own path, and, for Ideogram 4.6 dev
+# (the checkpoint with reference-image inputs), reference images: the img2img image and ImageStitch's, kept as latents the way Forge's
 # FLUX.2 engine keeps them (backend/diffusion_engine/flux2.py) and handed to the DiT in dynamic_args.ref_latents.
 
 import contextlib
@@ -22,9 +22,9 @@ from .text_engine import Ideogram4TextEngine
 # of them is Ideogram 4, and "klein" would swap the Automatic schedule for FLUX.2's
 LOADER_FLAGS = ("kontext", "edit", "qwen21", "klein", "wan", "pid", "anima", "krea2", "moss")
 
-DISTILLED_HINT = ("[Ideogram 4] this checkpoint has reference-image inputs: it is a distilled model, made for 12 steps "
-                  f"at CFG 1 on {schedule.EDIT_LABEL}; a job still on the preset's 20 steps at CFG 7 is switched to "
-                  f"those ({settings.PAGE})")
+DISTILLED_HINT = ("[Ideogram 4] this checkpoint is Ideogram 4.6 dev (it has reference-image inputs), a distilled model "
+                  f"made for 12 steps at CFG 1 on {schedule.EDIT_LABEL}; a job still on the preset's 20 steps at CFG 7 "
+                  f"is switched to those ({settings.PAGE})")
 
 
 # a reference token is 32 x 32 pixels (transformer.to_reference_tokens)
@@ -115,7 +115,7 @@ class Ideogram4Engine(ForgeDiffusionEngine):
         # Forge's LoRA extension is imported by now, whatever the extensions' load order was
         lora.ensure_installed()
 
-        # reference-image inputs: a checkpoint either has them or not
+        # reference-image inputs: Ideogram 4.6 dev has them, Ideogram 4 does not
         self.ideogram4_references = hasattr(huggingface_components["transformer"], "ref_latent_proj")
         if self.ideogram4_references:
             print(DISTILLED_HINT)
@@ -167,7 +167,7 @@ class Ideogram4Engine(ForgeDiffusionEngine):
         # Forge calls this before every sampling pass (Hires fix too) with its size. No Shift slider: the schedule
         # follows the image size, as in the reference. The Ideogram 4 schedule types read the size itself; every
         # other one runs on the predictor's time shift, set to the same mean (schedule.py): the default preset's,
-        # or, for a checkpoint with reference-image inputs, its own preset's
+        # or, for Ideogram 4.6 dev, its own preset's
         schedule.set_size(width, height)
         if getattr(self, "ideogram4_references", False):
             shift = schedule.shift_of(width, height, schedule.EDIT_MU, schedule.EDIT_ALPHA)

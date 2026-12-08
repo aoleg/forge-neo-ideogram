@@ -16,7 +16,7 @@ QKV_KEY = "layers.0.attention.qkv.weight"
 SPLIT_QKV_KEY = "layers.0.attention.to_q.weight"
 W13_KEY = "layers.0.feed_forward.w13.weight"
 W1_KEY = "layers.0.feed_forward.w1.weight"
-# the input projection of the reference-image tokens, in the checkpoints that take reference images
+# the input projection of the reference-image tokens: Ideogram 4.6 dev has it, Ideogram 4 does not
 REFERENCE_KEY = "ref_latent_proj.weight"
 HEAD_DIM = 256
 IMAGE_MODEL = "ideogram4"

@@ -3,8 +3,8 @@
 # "[Ideogram 4] Fused kernels": on, the DiT runs on comfy-kitchen's fused kernels where it can (kernels.py); off, the
 # eager path, the reference's arithmetic, for A/B pictures and timings and for bug reports.
 
-# "[Ideogram 4] Enable Reference", as Forge Neo's own "[Klein] / [Qwen 2.1] Enable Reference", for the checkpoints
-# that have reference-image inputs: on, the img2img image (and the ones ImageStitch adds) are reference images, and
+# "[Ideogram 4] Enable Reference", as Forge Neo's own "[Klein] / [Qwen 2.1] Enable Reference", for Ideogram 4.6 dev,
+# the checkpoint with reference-image inputs: on, the img2img image (and the ones ImageStitch adds) are reference images, and
 # the prompt says what to make of them; off, img2img is plain image-to-image. The DiT reads it at every step
 # (transformer.py), so it also works as an override of a single generation.
 #
@@ -28,7 +28,7 @@ FEATHER_DEFAULT = 60
 FEATHER_LABEL = "[Ideogram 4] Snapback feather"
 DISTILLED_OPTION = "ideogram4_distilled_settings"
 DISTILLED_DEFAULT = True
-DISTILLED_LABEL = "[Ideogram 4] Distilled checkpoint: its own settings"
+DISTILLED_LABEL = "[Ideogram 4] Ideogram 4.6 dev: its own settings"
 # a page under Settings -> Extensions: a section with no category lands there
 SECTION = ("ideogram4", "Ideogram 4")
 # where the user finds them, for console messages
@@ -82,7 +82,7 @@ def register() -> None:
 
     if OPTION not in shared.opts.data_labels:
         info = OptionInfo(DEFAULT, LABEL, section=SECTION)
-        info = info.info("for checkpoints with reference-image inputs: enable Edit ; disable img2img")
+        info = info.info("for Ideogram 4.6 dev: enable Edit ; disable img2img")
         info = info.info("pin to <b>Quicksettings</b> is recommended if changed often")
         shared.opts.add_option(OPTION, info)
     if FUSED_OPTION not in shared.opts.data_labels:
@@ -92,7 +92,7 @@ def register() -> None:
         shared.opts.add_option(FUSED_OPTION, info)
     if DISTILLED_OPTION not in shared.opts.data_labels:
         info = OptionInfo(DISTILLED_DEFAULT, DISTILLED_LABEL, section=SECTION)
-        info = info.info("selecting the distilled checkpoint sets Steps, CFG and Schedule type to 12, 1, Ideogram 4 Edit "
+        info = info.info("selecting an Ideogram 4.6 dev checkpoint sets Steps, CFG and Schedule type to 12, 1, Ideogram 4.6 "
                          "when they are still the preset's 20, 7, Ideogram 4 Default, and a job on those is switched "
                          "too ; other values are kept")
         shared.opts.add_option(DISTILLED_OPTION, info)
