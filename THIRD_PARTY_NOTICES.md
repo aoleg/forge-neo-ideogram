@@ -1,10 +1,14 @@
 # Third-Party Notices
 
-This extension is Copyright (C) 2026 ghleg and is licensed under the GNU Affero General Public License v3.0 (see `LICENSE`). It contains code ported or adapted from the works below, which are used under their own licenses.
+This extension is Copyright (C) 2026 aoleg and is licensed under the GNU Affero General Public License v3.0 (see `LICENSE`). It contains code ported or adapted from the works below, which are used under their own licenses. A copy of the Apache License 2.0, under which Ideogram's inference code is licensed, is in `LICENSE-APACHE`.
 
 ## Ideogram 4 inference code
 
-`forge_ideogram4/native/transformer.py`, `schedule.py` and `text_engine.py` are ported from Ideogram's official Ideogram 4 inference code (https://github.com/ideogram-oss/ideogram4: `src/ideogram4/modeling_ideogram4.py`, `scheduler.py`, `sampler_configs.py` and `pipeline_ideogram4.py`), and the latent statistics in `latent_norm.py` are those of its `latent_norm.py`, Copyright Ideogram, Inc., Apache License 2.0. The reference-image inputs in `transformer.py` (token layout, positions, indicator rows), the **Ideogram 4 Edit** schedule in `schedule.py` and `snapback.py` follow Ideogram's inference code for its edit model (`pipeline`, `sampler_configs.py` and `snapback.py` there), Copyright Ideogram, Inc., Apache License 2.0.
+`forge_ideogram4/native/transformer.py`, `schedule.py` and `text_engine.py` are ported from Ideogram's official Ideogram 4 inference code (https://github.com/ideogram-oss/ideogram4: `src/ideogram4/modeling_ideogram4.py`, `scheduler.py`, `sampler_configs.py` and `pipeline_ideogram4.py`), and the latent statistics in `latent_norm.py` are those of its `latent_norm.py`, Copyright Ideogram, Inc., Apache License 2.0.
+
+## Ideogram 4.6 inference code
+
+The reference-image inputs in `forge_ideogram4/native/transformer.py` (token layout, positions, indicator rows), the **Ideogram 4.6** schedule in `schedule.py` (the `V4_6_TURBO_12` preset) and `snapback.py` follow Ideogram 4.6's inference code (https://github.com/ideogram-oss/ideogram4.6: the pipeline, `sampler_configs.py` and `snapback.py`), Copyright Ideogram, Inc., Apache License 2.0.
 
 ## FIBO 2 for Forge Neo
 
@@ -22,4 +26,8 @@ The key layout of the DiT (`attention.qkv`, `attention.o`), the tapped text enco
 
 The model weights are not part of this extension. Ideogram 4 is provided under and subject to the Ideogram Non-Commercial Model Agreement. All rights reserved. Copyright Ideogram, Inc.
 
-This extension is an unofficial community integration and is not endorsed, approved, or validated by Ideogram.
+## Ideogram 4.6 dev model
+
+The model weights are not part of this extension. Ideogram 4.6 is provided under and subject to the Ideogram 4.6 Non-Commercial License (https://huggingface.co/ideogram-ai/Ideogram-4.6-dev/blob/main/model_licenses/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL), an agreement separate from Ideogram 4's. All rights reserved. Copyright Ideogram, Inc.
+
+This extension is an unofficial community project. It is not affiliated with, sponsored by or endorsed by Ideogram, and it is not approved or validated by Ideogram.

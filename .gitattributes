@@ -5,5 +5,6 @@
 *.toml text eol=lf
 *.txt text eol=lf
 LICENSE text eol=lf
+LICENSE-APACHE text eol=lf
 *.jpg binary
 *.png binary
