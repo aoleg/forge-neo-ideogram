@@ -1,19 +1,21 @@
 # Ideogram 4 support for Forge Neo
-# The distilled checkpoint's own settings, applied by themselves.
+# Ideogram 4.6 dev's own settings, applied by themselves.
 #
 # The ideogram4 UI preset carries the reference's default preset (20 Euler steps at CFG 7 on Ideogram 4 Default),
-# which is the base model's. The distilled checkpoint (the one with reference-image inputs) is made for 12 steps
-# without guidance on its own schedule (schedule.py, "Ideogram 4 Edit"); at 20 steps and CFG 7 it overcooks and
+# which is Ideogram 4's. Ideogram 4.6 dev (a distilled model, the checkpoint with reference-image inputs) is made for
+# 12 steps without guidance on its own schedule (schedule.py, "Ideogram 4.6"); at 20 steps and CFG 7 it overcooks and
 # takes twice the time. Forge Neo keeps one set of preset values per UI preset, not per checkpoint, so the switch is
 # made here, in two places:
 #
-# - In the page: selecting the distilled checkpoint (and loading the page with it selected) sets Steps, CFG and
-#   Schedule type to its values when they are still the base preset's; selecting an Ideogram 4 checkpoint without
-#   reference inputs sets them back when they are still the distilled ones. Forge loads a checkpoint only at the
-#   first Generate, so which kind it is comes from its safetensors header (the reference-image projection).
+# - In the page: selecting an Ideogram 4.6 dev checkpoint (and loading the page with it selected) sets Steps, CFG and
+#   Schedule type to its values when they are still the base preset's; selecting an Ideogram 4 checkpoint sets them
+#   back when they are still Ideogram 4.6 dev's. Forge loads a checkpoint only at the first Generate, so which model
+#   it is comes from its safetensors header (the reference-image projection).
 # - Per job, for the API, for a page whose values came back to the preset's after the switch (a UI preset change),
-#   and for Hires. fix: a job with the distilled checkpoint whose steps, CFG and Schedule type are still the base
-#   preset's runs at the distilled settings instead, with one console line; the infotext records what ran.
+#   and for Hires. fix: an Ideogram 4.6 dev job whose steps, CFG and Schedule type are still the base preset's runs
+#   at Ideogram 4.6 dev's settings instead, with one console line; the infotext records what ran.
+#
+# The schedule counts under its label, its name and its former label "Ideogram 4 Edit" (schedule.EDIT_NAMES).
 #
 # Any other value counts as the user's choice and is left alone, in both places.
 
@@ -45,7 +47,7 @@ def is_base_values(steps, cfg, scheduler) -> bool:
 
 
 def is_distilled_values(steps, cfg, scheduler) -> bool:
-    return _is(steps, STEPS) and _is(cfg, CFG) and scheduler in (SCHEDULER, "ideogram4_edit")
+    return _is(steps, STEPS) and _is(cfg, CFG) and scheduler in schedule.EDIT_NAMES
 
 
 def is_base_preset(p) -> bool:
@@ -54,7 +56,7 @@ def is_base_preset(p) -> bool:
 
 
 def apply(p) -> bool:
-    """Switch the job to the distilled settings when its checkpoint is the distilled one and its settings are the
+    """Switch the job to Ideogram 4.6 dev's settings when its checkpoint is Ideogram 4.6 dev and its settings are the
     base preset's. Returns whether it did; says so in the console."""
     if not settings.distilled_enabled() or not getattr(getattr(p, "sd_model", None), "ideogram4_references", False):
         return False
@@ -73,8 +75,8 @@ def apply(p) -> bool:
             p.hr_scheduler = SCHEDULER
             hires.append(f"Hires. schedule type {SCHEDULER}")
     extra = f" ({', '.join(hires)})" if hires else ""
-    print(f"[Ideogram 4] distilled checkpoint: {BASE_STEPS} steps at CFG {BASE_CFG:g} on {schedule.DEFAULT_LABEL} are "
-          f"the base model's settings; this job runs at {STEPS} steps, CFG {CFG:g}, {SCHEDULER}{extra}. Set other "
+    print(f"[Ideogram 4] Ideogram 4.6 dev: {BASE_STEPS} steps at CFG {BASE_CFG:g} on {schedule.DEFAULT_LABEL} are "
+          f"Ideogram 4's settings; this job runs at {STEPS} steps, CFG {CFG:g}, {SCHEDULER}{extra}. Set other "
           f"values to keep them, or turn this off in {settings.PAGE}")
     return True
 
@@ -85,7 +87,7 @@ _kinds: dict = {}
 
 
 def kind_of_header(header: dict):
-    """DISTILLED, BASE, or None when the tensors are not an Ideogram 4 DiT."""
+    """DISTILLED (Ideogram 4.6 dev), BASE (Ideogram 4), or None when the tensors are not an Ideogram 4 DiT."""
     for prefix in PREFIXES:
         if detect.is_ideogram4(header, prefix):
             return DISTILLED if f"{prefix}{detect.REFERENCE_KEY}" in header else BASE

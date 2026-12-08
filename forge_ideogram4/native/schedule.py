@@ -6,9 +6,11 @@
 # image size: sigma = expit(mean + std * probit(u)), mean = mu + alpha * ln(pixels / 512 ** 2). Its presets differ in
 # mu, std and alpha (and in step count and guidance, which are Forge's own controls).
 #
-# The distilled model with reference-image inputs has one preset of its own in Ideogram's code for that model: 12
-# steps without guidance, a wider curve (std 2.25) that starts higher (mu 1.25) and grows half as fast with the size
-# (alpha 0.25). It is "Ideogram 4 Edit" here, for that model's text-to-image as well as its edits.
+# Ideogram 4.6 dev has one preset of its own in Ideogram 4.6's inference code (V4_6_TURBO_12 in
+# sampler_configs.py, IDEOGRAM46_SOURCE in native/__init__.py): 12 steps without guidance, a wider curve (std 2.25)
+# that starts higher (mu 1.25) and grows half as fast with the size (alpha 0.25). It is "Ideogram 4.6" here, for that
+# model's text-to-image as well as its edits. Its label was "Ideogram 4 Edit" before, which stays an alias, so that
+# old infotexts, API calls and saved preset values still find it.
 #
 # Any other Schedule type runs on Forge's flow predictor, whose time shift the engine sets from the same mean
 # (shift_of): the logistic curve of a shift is close to the logit-normal one at std 1.75, so Simple or Beta stay near
@@ -23,17 +25,32 @@ LOGSNR_MAX = 18.0
 KNOWN_PIXELS = 512 * 512
 
 ALPHA = 0.5
-# the preset of the distilled model with reference-image inputs
+# Ideogram 4.6 dev's preset, V4_6_TURBO_12
 EDIT_MU, EDIT_STD, EDIT_ALPHA = 1.25, 2.25, 0.25
 
-# name, label, mu, std, alpha: the reference's V4_DEFAULT_20, V4_TURBO_12 and V4_QUALITY_48, and the edit model's
+# name, label, mu, std, alpha: the reference's V4_DEFAULT_20, V4_TURBO_12 and V4_QUALITY_48, and Ideogram 4.6 dev's
+# V4_6_TURBO_12 (the name ideogram4_edit is kept from when its label was "Ideogram 4 Edit")
 SCHEDULES = (
     ("ideogram4_default", "Ideogram 4 Default", 0.0, 1.75, ALPHA),
     ("ideogram4_turbo", "Ideogram 4 Turbo", 0.5, 1.75, ALPHA),
     ("ideogram4_quality", "Ideogram 4 Quality", 0.0, 1.5, ALPHA),
-    ("ideogram4_edit", "Ideogram 4 Edit", EDIT_MU, EDIT_STD, EDIT_ALPHA),
+    ("ideogram4_edit", "Ideogram 4.6", EDIT_MU, EDIT_STD, EDIT_ALPHA),
 )
 DEFAULT_LABEL, TURBO_LABEL, EDIT_LABEL = SCHEDULES[0][1], SCHEDULES[1][1], SCHEDULES[3][1]
+EDIT_NAME = SCHEDULES[3][0]
+# former labels, by schedule name: Forge Neo finds a schedule by its name or label in schedulers_map, so these are
+# added there too, and a saved preset value that holds one is read as the current label
+ALIASES = {EDIT_NAME: ("Ideogram 4 Edit",)}
+# every name a Schedule type value may carry for Ideogram 4.6 dev's schedule
+EDIT_NAMES = (EDIT_LABEL, EDIT_NAME, *ALIASES[EDIT_NAME])
+
+
+def canonical(value):
+    """The current label for a former one; any other value unchanged."""
+    for name, aliases in ALIASES.items():
+        if value in aliases:
+            return next(label for n, label, *_ in SCHEDULES if n == name)
+    return value
 
 # the (width, height) of the sampling pass about to run, set by the engine (Forge calls its set_shift before every
 # pass, Hires fix included): a Schedule type function is not told the size
@@ -73,20 +90,40 @@ def _scheduler(mu: float, std: float, alpha: float):
 
 
 def register() -> None:
-    """Add the schedules to Forge's Schedule type list: the full list, the visible one, and the lookup maps."""
+    """Add the schedules to Forge's Schedule type list: the full list, the visible one, and the lookup maps, with the
+    former labels as aliases; and read saved preset values that hold a former label as the current one."""
     from modules import sd_samplers_kdiffusion, sd_schedulers
     from modules.shared import opts
 
     known = {s.name for s in sd_schedulers.all_schedulers}
     hidden = set(getattr(opts, "hide_schedulers", None) or [])
+    hidden_aliases = {name for name, aliases in ALIASES.items() if hidden.intersection(aliases)}
     for name, label, mu, std, alpha in SCHEDULES:
         if name in known:
             continue
         scheduler = sd_schedulers.Scheduler(name, label, _scheduler(mu, std, alpha))
+        if ALIASES.get(name):
+            scheduler.aliases = list(ALIASES[name])
         sd_schedulers.all_schedulers.append(scheduler)
-        if label not in hidden:
+        # a schedule hidden under its former label stays hidden
+        if label not in hidden and name not in hidden_aliases:
             sd_schedulers.schedulers.append(scheduler)
+    # Forge Neo's lookup by name and label (infotexts, the API's scheduler field, the sampling itself), plus the
+    # aliases of these schedules, which it otherwise reads only as a suffix of the sampler's name
     sd_schedulers.schedulers_map = {**{x.name: x for x in sd_schedulers.schedulers},
+                                    **{a: x for x in sd_schedulers.schedulers if x.name in ALIASES for a in x.aliases or ()},
                                     **{x.label: x for x in sd_schedulers.schedulers}}
+    _migrate(opts)
     if hasattr(sd_samplers_kdiffusion, "k_diffusion_scheduler"):
         sd_samplers_kdiffusion.k_diffusion_scheduler = {x.name: x.function for x in sd_schedulers.schedulers}
+
+
+def _migrate(opts) -> None:
+    """A preset's saved Schedule type (the ideogram4 preset's or any other, txt2img, img2img and Hires. fix) that
+    holds a former label holds the current one from now on, so the page's dropdown shows a value it knows."""
+    data = getattr(opts, "data", None)
+    if not isinstance(data, dict):
+        return
+    for key, value in list(data.items()):
+        if key.endswith("_scheduler") and isinstance(value, str) and canonical(value) != value:
+            data[key] = canonical(value)
