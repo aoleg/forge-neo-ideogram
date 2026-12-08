@@ -1,7 +1,8 @@
 # Ideogram 4 support for Forge Neo
 # The Ideogram 4 diffusion engine: text-to-image, plain image-to-image on Forge's own path, and, for Ideogram 4.6 dev
-# (the checkpoint with reference-image inputs), reference images: the img2img image and ImageStitch's, kept as latents the way Forge's
-# FLUX.2 engine keeps them (backend/diffusion_engine/flux2.py) and handed to the DiT in dynamic_args.ref_latents.
+# (the checkpoint with reference-image inputs), reference images: the img2img image and ImageStitch's, kept as
+# latents the way Forge's FLUX.2 engine keeps them (backend/diffusion_engine/flux2.py) and handed to the DiT in
+# dynamic_args.ref_latents.
 
 import contextlib
 

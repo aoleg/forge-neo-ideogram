@@ -4,9 +4,9 @@
 # eager path, the reference's arithmetic, for A/B pictures and timings and for bug reports.
 
 # "[Ideogram 4] Enable Reference", as Forge Neo's own "[Klein] / [Qwen 2.1] Enable Reference", for Ideogram 4.6 dev,
-# the checkpoint with reference-image inputs: on, the img2img image (and the ones ImageStitch adds) are reference images, and
-# the prompt says what to make of them; off, img2img is plain image-to-image. The DiT reads it at every step
-# (transformer.py), so it also works as an override of a single generation.
+# the checkpoint with reference-image inputs: on, the img2img image (and the ones ImageStitch adds) are reference
+# images, and the prompt says what to make of them; off, img2img is plain image-to-image. The DiT reads it at every
+# step (transformer.py), so it also works as an override of a single generation.
 #
 # "[Ideogram 4] Snapback" and its two sliders: after an edit, the pixels the edit did not change are put back from
 # the picture that was edited (snapback.py).
@@ -92,9 +92,9 @@ def register() -> None:
         shared.opts.add_option(FUSED_OPTION, info)
     if DISTILLED_OPTION not in shared.opts.data_labels:
         info = OptionInfo(DISTILLED_DEFAULT, DISTILLED_LABEL, section=SECTION)
-        info = info.info("selecting an Ideogram 4.6 dev checkpoint sets Steps, CFG and Schedule type to 12, 1, Ideogram 4.6 "
-                         "when they are still the preset's 20, 7, Ideogram 4 Default, and a job on those is switched "
-                         "too ; other values are kept")
+        info = info.info("selecting an Ideogram 4.6 dev checkpoint sets Steps, CFG and Schedule type to 12, 1, "
+                         "Ideogram 4.6 when they are still the preset's 20, 7, Ideogram 4 Default, and a job on those "
+                         "is switched too ; other values are kept")
         shared.opts.add_option(DISTILLED_OPTION, info)
     if SNAPBACK_OPTION not in shared.opts.data_labels:
         info = OptionInfo(SNAPBACK_DEFAULT, SNAPBACK_LABEL, section=SECTION)

@@ -110,9 +110,9 @@ def register() -> None:
             sd_schedulers.schedulers.append(scheduler)
     # Forge Neo's lookup by name and label (infotexts, the API's scheduler field, the sampling itself), plus the
     # aliases of these schedules, which it otherwise reads only as a suffix of the sampler's name
-    sd_schedulers.schedulers_map = {**{x.name: x for x in sd_schedulers.schedulers},
-                                    **{a: x for x in sd_schedulers.schedulers if x.name in ALIASES for a in x.aliases or ()},
-                                    **{x.label: x for x in sd_schedulers.schedulers}}
+    visible = sd_schedulers.schedulers
+    aliases = {a: x for x in visible if x.name in ALIASES for a in x.aliases or ()}
+    sd_schedulers.schedulers_map = {**{x.name: x for x in visible}, **aliases, **{x.label: x for x in visible}}
     _migrate(opts)
     if hasattr(sd_samplers_kdiffusion, "k_diffusion_scheduler"):
         sd_samplers_kdiffusion.k_diffusion_scheduler = {x.name: x.function for x in sd_schedulers.schedulers}
