@@ -28,6 +28,6 @@ The model weights are not part of this extension. Ideogram 4 is provided under a
 
 ## Ideogram 4.6 dev model
 
-The model weights are not part of this extension. Ideogram 4.6 is provided under and subject to the Ideogram 4.6 Non-Commercial License (https://huggingface.co/ideogram-ai/Ideogram-4.6-dev/blob/main/model_licenses/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL), an agreement separate from Ideogram 4's. All rights reserved. Copyright Ideogram, Inc.
+The model weights are not part of this extension, and their agreement is separate from Ideogram 4's. Ideogram 4.6 is provided under and subject to the Ideogram Non-Commercial Model Agreement available at https://github.com/ideogram-oss/ideogram4.6/blob/main/model_licenses/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL. All rights reserved. Copyright © Ideogram, Inc.
 
 This extension is an unofficial community project. It is not affiliated with, sponsored by or endorsed by Ideogram, and it is not approved or validated by Ideogram.
