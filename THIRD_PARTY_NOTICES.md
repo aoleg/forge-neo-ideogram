@@ -8,7 +8,7 @@ This extension is Copyright (C) 2026 aoleg and is licensed under the GNU Affero 
 
 ## Ideogram 4.6 inference code
 
-The reference-image inputs in `forge_ideogram4/native/transformer.py` (token layout, positions, indicator rows), the **Ideogram 4.6** schedule in `schedule.py` (the `V4_6_TURBO_12` preset) and `snapback.py` follow Ideogram 4.6's inference code (https://github.com/ideogram-oss/ideogram4.6: the pipeline, `sampler_configs.py` and `snapback.py`), Copyright Ideogram, Inc., Apache License 2.0.
+The reference-image inputs in `forge_ideogram4/native/transformer.py` (token layout, positions, indicator rows), the **Ideogram 4.6** schedule in `schedule.py` (the `V4_6_TURBO_12` preset) and `snapback.py` follow Ideogram 4.6's inference code (https://github.com/ideogram-oss/ideogram4.6: `src/ideogram4/pipeline_ideogram4_6.py`, `modeling_ideogram4_6.py`, `sampler_configs.py` and `snapback.py`), Copyright Ideogram, Inc., Apache License 2.0.
 
 ## FIBO 2 for Forge Neo
 

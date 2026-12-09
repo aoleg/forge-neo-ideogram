@@ -138,7 +138,7 @@ Two extensions go with this one: [Snapback](https://github.com/aoleg/sd-forge-ne
 The model weights are not part of this extension. Ideogram 4 and Ideogram 4.6 dev each come with their own agreement with Ideogram.
 
 - **Ideogram 4** is under the Ideogram Non-Commercial Model Agreement, see the [Ideogram 4 repository](https://github.com/ideogram-oss/ideogram4).
-- **Ideogram 4.6 dev**, in Ideogram's own summary: [Ideogram 4.6 Non-Commercial](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev/blob/main/model_licenses/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL). It allows non-commercial use, and commercial use if your total annual revenue (including affiliates) is under US$1M. Offering the model to others as an API or hosting service is not covered and needs a separate agreement with Ideogram. The license also covers what you may do with generated images, so read it before you build on the model.
+- **Ideogram 4.6 dev**, in Ideogram's own summary: [Ideogram 4.6 Non-Commercial](https://github.com/ideogram-oss/ideogram4.6/blob/main/model_licenses/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL). It allows non-commercial use, and commercial use if your total annual revenue (including affiliates) is under US$1M. Offering the model to others as an API or hosting service is not covered and needs a separate agreement with Ideogram. The license also covers what you may do with generated images, so read it before you build on the model.
 
 That is Ideogram's summary, not the license; the license text decides. Two of its points concern every user directly: outputs may not be used to develop, train, fine-tune or distill a model that competes with Ideogram's (section 7), and Ideogram's [Acceptable Use Policy](https://ideogram.ai/legal/usage-policy) applies (section 4).
 
