@@ -1,7 +1,7 @@
 # Ideogram 4 and 4.6 for Forge Neo
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
-[![Version](https://img.shields.io/badge/Version-0.2.0-brightgreen)](#whats-new)
+[![Version](https://img.shields.io/badge/Version-0.2.1-brightgreen)](#whats-new)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green)](LICENSE)
 
 > **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)**
@@ -14,6 +14,10 @@ This is an unofficial community project, not affiliated with, sponsored by or en
 > This extension requires an up-to-date **Forge Neo** (the `neo` branch). On an older version it stays disabled and tells you so in the console - Forge Neo itself keeps working as usual. If your Forge Neo learns Ideogram 4 by itself, the extension steps aside and says so.
 
 ## What's New
+
+### 0.2.1 - Adaptive Smooth
+
+- An Ideogram 4.6 dev checkpoint now tells other extensions what it is. With [Extra Schedulers](https://github.com/aoleg/Neo_ExtraSchedulers) installed, its Schedule type **Adaptive Smooth** runs Ideogram 4.6 dev's own schedule with a higher last noise level, for less skin texture and grain, see [Recommended Settings](#recommended-settings)
 
 ### 0.2.0 - Ideogram 4.6 dev
 
@@ -42,7 +46,7 @@ This is an unofficial community project, not affiliated with, sponsored by or en
 ## Installation
 
 1. In Forge Neo, open **Extensions > Install from URL**, paste this repository's URL and install it
-2. Restart Forge Neo; the console says `[Ideogram 4] native backend 0.2.0 enabled`
+2. Restart Forge Neo; the console says `[Ideogram 4] native backend 0.2.1 enabled`
 
 ### Models
 
@@ -75,6 +79,8 @@ Ideogram 4.6 dev, a distilled model made for 12 steps without guidance, runs at 
 The extension switches to these by itself. Selecting an Ideogram 4.6 dev checkpoint, or loading the page with it selected, sets **Sampling Steps**, **CFG Scale** and **Schedule Type** in txt2img and img2img to 12, 1 and Ideogram 4.6 when they are still the preset's 20, 7 and Ideogram 4 Default; selecting an Ideogram 4 checkpoint sets them back to the preset's values when they are still Ideogram 4.6 dev's. Which model a checkpoint is comes from its file header, so this works before the model is loaded. A job that still reaches Generate with the preset's values (from the API, or after switching UI presets) is switched the same way, with one line in the console, and Hires. fix steps and CFG follow when they are the preset's too; the infotext records what ran. Any other value counts as your choice and is kept. **Settings -> Extensions -> Ideogram 4 -> Ideogram 4.6 dev: its own settings** turns both off.
 
 There is no Shift slider: the Ideogram schedules set their noise levels from the picture's size, Hires. fix pass included. Every other Schedule type (Simple, Beta, Automatic...) runs on Forge Neo's own flow schedule with a shift that follows the same size rule, which stays close to **Ideogram 4 Default**, or, with Ideogram 4.6 dev, to **Ideogram 4.6**.
+
+Ideogram 4.6 dev draws a lot of fine skin texture and grain. For a smoother picture, the [Extra Schedulers](https://github.com/aoleg/Neo_ExtraSchedulers) extension has the Schedule type **Adaptive Smooth**: the **Ideogram 4.6** schedule, stopped at a higher last noise level, with a smoothness slider in the **Extra Schedulers** accordion. Keep 12 steps, CFG 1 and Euler. It recognises the model through this extension, so it needs 0.2.1 or later; with Ideogram 4 it runs as Simple.
 
 The prompt is plain text or one of Ideogram's structured JSON captions. Prompt emphasis such as `(word:1.2)` is not applied. If you use sd-dynamic-prompts, note that it reads the braces of a JSON caption as its own syntax. Ideogram's Magic Prompt, which writes such a caption from a plain prompt, is available through the [Prompt Expansion](https://github.com/aoleg/webui-prompt-expansion) extension, for text-to-image only.
 
@@ -127,7 +133,7 @@ Measured on an RTX 5090 at 1024x1024 with Ideogram 4.6 dev at 12 steps: INT8 Con
 
 [forge-neo-ideogram4](https://github.com/Whatwhatio/forge-neo-ideogram4) by Whatwhatio is a different extension: a separate tab that runs Ideogram's official package with the NF4 weights in its own Python environment, with a Visual JSON Builder. This one shares no code with it. Install one or the other.
 
-Two extensions go with this one: [Snapback](https://github.com/aoleg/sd-forge-neo-Snapback), Ideogram's snapback for every edit model in Forge Neo, and [Prompt Expansion](https://github.com/aoleg/webui-prompt-expansion), which brings Ideogram's Magic Prompt to Forge Neo.
+Three extensions go with this one: [Snapback](https://github.com/aoleg/sd-forge-neo-Snapback), Ideogram's snapback for every edit model in Forge Neo, [Prompt Expansion](https://github.com/aoleg/webui-prompt-expansion), which brings Ideogram's Magic Prompt to Forge Neo, and [Extra Schedulers](https://github.com/aoleg/Neo_ExtraSchedulers), whose **Adaptive Smooth** schedule gives Ideogram 4.6 dev a smoother picture.
 
 ## License
 

@@ -118,6 +118,9 @@ class Ideogram4Engine(ForgeDiffusionEngine):
 
         # reference-image inputs: Ideogram 4.6 dev has them, Ideogram 4 does not
         self.ideogram4_references = hasattr(huggingface_components["transformer"], "ref_latent_proj")
+        # for other extensions: this checkpoint is Ideogram 4.6 dev. Extra Schedulers' "Adaptive Smooth" schedule
+        # reads it to pick its Ideogram 4.6 profile, and takes the size from the time shift set_shift sets below
+        self.is_ideogram46 = self.ideogram4_references
         if self.ideogram4_references:
             print(DISTILLED_HINT)
 
