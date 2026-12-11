@@ -25,7 +25,7 @@ REQUIRED = {
     "backend.sampling.condition": ("ConditionCrossAttn",),
     "backend.text_processing._comfy": ("SDClipModel", "SDTokenizer", "INF"),
     "backend.text_processing.emphasis": ("EmphasisNone", "uses_emphasis"),
-    "modules_forge.presets": ("PresetArch", "SAMPLERS", "SCHEDULERS", "STEPS", "CFG", "register"),
+    "modules_forge.presets": ("PresetArch",),
     "modules.sd_schedulers": ("Scheduler", "all_schedulers", "schedulers", "schedulers_map"),
     "huggingface_guess.detection": ("detect_unet_config",),
     "huggingface_guess.model_list": ("models", "BASE", "ModelType"),
@@ -42,6 +42,9 @@ def native_support() -> str | None:
     from huggingface_guess import model_list
 
     for config in model_list.models:
+        # the extension's own model, already listed when Reload UI runs the script again
+        if getattr(config, "__module__", "").startswith("forge_ideogram4."):
+            continue
         if getattr(config, "unet_config", {}).get("image_model") == IMAGE_MODEL:
             return getattr(config, "__name__", str(config))
     return None
@@ -61,6 +64,15 @@ def check() -> list[str]:
             problems.append(f"{module_name} is missing {', '.join(missing)}")
 
     if not problems:
+        from modules_forge import presets
+
+        # the UI preset goes in through presets.register_arch (Forge Neo since its presets rewrite) or, in an older
+        # Forge Neo, through these
+        if not hasattr(presets, "register_arch"):
+            missing = [n for n in ("SAMPLERS", "SCHEDULERS", "STEPS", "CFG", "register") if not hasattr(presets, n)]
+            if missing:
+                problems.append(f"modules_forge.presets has neither register_arch nor {', '.join(missing)}")
+
         from huggingface_guess.model_list import ModelType
 
         if not hasattr(ModelType, "FLOW"):

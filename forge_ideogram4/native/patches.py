@@ -113,6 +113,10 @@ def _optional(what: str, register) -> None:
 def apply() -> None:
     global _applied
     if _applied:
+        # Reload UI runs the script again after dropping every callback, the preset's among them
+        from . import presets
+
+        _optional("the Ideogram 4 UI preset", presets.register)
         return
 
     _hook_detection()
@@ -129,7 +133,7 @@ def apply() -> None:
     _optional("ImageStitch's reference images", _hook_references)
     _optional("its settings", settings.register)
     _optional("the Ideogram 4 schedule types", schedule.register)
-    _optional("the ideogram4 UI preset", presets.register)
+    _optional("the Ideogram 4 UI preset", presets.register)
     # Forge's built-in LoRA extension loads before this one; when it does not, the engine retries at model load
     lora.install()
 

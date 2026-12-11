@@ -1,7 +1,7 @@
 # Ideogram 4 and 4.6 for Forge Neo
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
-[![Version](https://img.shields.io/badge/Version-0.2.1-brightgreen)](#whats-new)
+[![Version](https://img.shields.io/badge/Version-0.2.2-brightgreen)](#whats-new)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green)](LICENSE)
 
 > **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)**
@@ -14,6 +14,11 @@ This is an unofficial community project, not affiliated with, sponsored by or en
 > This extension requires an up-to-date **Forge Neo** (the `neo` branch). On an older version it stays disabled and tells you so in the console - Forge Neo itself keeps working as usual. If your Forge Neo learns Ideogram 4 by itself, the extension steps aside and says so.
 
 ## What's New
+
+### 0.2.2 - Forge Neo's new presets
+
+- Works with Forge Neo's new preset system (December 2026), which disabled the extension: the UI preset is now called **Ideogram 4**, and you change its values in **Settings -> Preset Editor**. An older Forge Neo keeps the **ideogram4** preset and its Settings page
+- Reload UI no longer makes the extension think that Forge Neo supports Ideogram 4 by itself
 
 ### 0.2.1 - Adaptive Smooth
 
@@ -38,7 +43,7 @@ This is an unofficial community project, not affiliated with, sponsored by or en
 - **bf16 and INT8 ConvRot** safetensors, in ComfyUI's key layout or the diffusers one (separate `to_q`, `to_k` and `to_v` projections, which are stacked at load)
 - **Ideogram's own schedules** as Schedule types: **Ideogram 4 Default**, **Ideogram 4 Turbo** and **Ideogram 4 Quality** for Ideogram 4, and **Ideogram 4.6** for Ideogram 4.6 dev, which follow the picture's size as the reference does
 - **Fused kernels** - the DiT runs on comfy-kitchen's fused kernels, see [Fused Kernels](#fused-kernels)
-- **ideogram4** UI preset, and Ideogram 4.6 dev's own settings applied by themselves
+- **Ideogram 4** UI preset, and Ideogram 4.6 dev's own settings applied by themselves
 - **LoRAs** on Forge Neo's own LoRA path, trained on either key layout
 - **Reference images** for Ideogram 4.6 dev: the img2img picture and the pictures of ImageStitch are images to edit or to combine, see [Reference Images](#reference-images)
 - **Snapback** for edits: what an edit did not change is put back from the original, pixel for pixel, see [Snapback](#snapback)
@@ -46,7 +51,7 @@ This is an unofficial community project, not affiliated with, sponsored by or en
 ## Installation
 
 1. In Forge Neo, open **Extensions > Install from URL**, paste this repository's URL and install it
-2. Restart Forge Neo; the console says `[Ideogram 4] native backend 0.2.1 enabled`
+2. Restart Forge Neo; the console says `[Ideogram 4] native backend 0.2.2 enabled`
 
 ### Models
 
@@ -65,7 +70,7 @@ The autoencoder is FLUX.2's, but Ideogram 4 normalizes its latents with its own 
 
 ## Recommended Settings
 
-Select the **ideogram4** UI preset. Its defaults are Ideogram 4's default preset.
+Select the **Ideogram 4** UI preset. Its defaults are Ideogram 4's default preset.
 
 | Model and reference preset | Steps | CFG | Sampler | Schedule type |
 | --- | --- | --- | --- | --- |

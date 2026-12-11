@@ -132,17 +132,10 @@ BOUND: set = set()
 
 
 def _preset(tab):
-    kind = "i2i" if tab == "img2img" else "t2i"
-    try:
-        from modules import shared
+    from . import presets
 
-        opts = shared.opts
-    except (ImportError, AttributeError):
-        opts = None
-    steps = getattr(opts, f"ideogram4_{kind}_step", BASE_STEPS) or BASE_STEPS
-    cfg = getattr(opts, f"ideogram4_{kind}_cfg", BASE_CFG) or BASE_CFG
-    scheduler = getattr(opts, f"ideogram4_{kind}_scheduler", schedule.DEFAULT_LABEL) or schedule.DEFAULT_LABEL
-    return steps, cfg, scheduler
+    steps, cfg, scheduler = presets.preset_values("i2i" if tab == "img2img" else "t2i")
+    return steps or BASE_STEPS, cfg or BASE_CFG, scheduler or schedule.DEFAULT_LABEL
 
 
 def _update(tab):
