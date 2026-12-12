@@ -3,8 +3,9 @@
 # when the model gets registered in the checkpoint list. Everything runs in the module scope; any failure leaves
 # Forge Neo unchanged and says so in the console.
 #
-# The one script class finishes an edit in img2img: snapback (forge_ideogram4/native/snapback.py). It has no controls;
-# its options are under Settings -> Extensions -> Ideogram 4.
+# The script classes have no controls: one hands each sampling pass's size to the engine, one switches a job to
+# Ideogram 4.6 dev's own settings (distilled.py), and one finishes an edit in img2img: snapback
+# (forge_ideogram4/native/snapback.py). Their options are under Settings -> Extensions -> Ideogram 4.
 
 import sys
 import traceback
@@ -40,6 +41,25 @@ if ENABLED:
     script_callbacks.on_before_ui(_distilled.reset)
     script_callbacks.on_after_component(_distilled.capture)
     script_callbacks.on_script_unloaded(_distilled.reset)
+
+    class Ideogram4PassSize(scripts.Script):
+        """No UI: hands the size of each sampling pass, Hires fix included, to the engine, whose schedule follows it
+        (engine.set_size). Forge Neo stopped passing the size to set_shift on 2026-12-13."""
+
+        def title(self):
+            return "Ideogram 4 pass size"
+
+        def show(self, is_img2img):
+            return scripts.AlwaysVisible
+
+        def process_before_every_sampling(self, p, *args, **kwargs):
+            if not getattr(p.sd_model, "is_ideogram4", False):
+                return
+            from forge_ideogram4.native import schedule
+
+            size = schedule.pass_size(p, kwargs.get("x"))
+            if size is not None:
+                p.sd_model.set_size(*size)
 
     class Ideogram4Distilled(scripts.Script):
         """Ideogram 4.6 dev's own settings for a job still on the base preset's (distilled.py)."""

@@ -1,7 +1,7 @@
 # Ideogram 4 and 4.6 for Forge Neo
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
-[![Version](https://img.shields.io/badge/Version-0.2.2-brightgreen)](#whats-new)
+[![Version](https://img.shields.io/badge/Version-0.2.3-brightgreen)](#whats-new)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green)](LICENSE)
 
 > **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)**
@@ -14,6 +14,10 @@ This is an unofficial community project, not affiliated with, sponsored by or en
 > This extension requires an up-to-date **Forge Neo** (the `neo` branch). On an older version it stays disabled and tells you so in the console - Forge Neo itself keeps working as usual. If your Forge Neo learns Ideogram 4 by itself, the extension steps aside and says so.
 
 ## What's New
+
+### 0.2.3 - Schedule at every size again
+
+- Forge Neo (December 13, 2026) stopped telling the model the size of the picture, so the schedule ran as for 1024x1024 at every size, Hires fix included. The extension now reads the size itself before each pass; with an older Forge Neo it works as before
 
 ### 0.2.2 - Forge Neo's new presets
 
@@ -51,7 +55,7 @@ This is an unofficial community project, not affiliated with, sponsored by or en
 ## Installation
 
 1. In Forge Neo, open **Extensions > Install from URL**, paste this repository's URL and install it
-2. Restart Forge Neo; the console says `[Ideogram 4] native backend 0.2.2 enabled`
+2. Restart Forge Neo; the console says `[Ideogram 4] native backend 0.2.3 enabled`
 
 ### Models
 

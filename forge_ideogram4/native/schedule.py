@@ -23,6 +23,8 @@ import torch
 LOGSNR_MIN = -15.0
 LOGSNR_MAX = 18.0
 KNOWN_PIXELS = 512 * 512
+# pixels per latent cell: the FLUX.2 autoencoder's 8 and its 2 x 2 patches
+LATENT_SCALE = 16
 
 ALPHA = 0.5
 # Ideogram 4.6 dev's preset, V4_6_TURBO_12
@@ -52,13 +54,32 @@ def canonical(value):
             return next(label for n, label, *_ in SCHEDULES if n == name)
     return value
 
-# the (width, height) of the sampling pass about to run, set by the engine (Forge calls its set_shift before every
-# pass, Hires fix included): a Schedule type function is not told the size
+# the (width, height) of the sampling pass about to run, set by the engine before every pass, Hires fix included
+# (engine.set_size): a Schedule type function is not told the size
 _size = [1024, 1024]
 
 
 def set_size(width: int, height: int) -> None:
     _size[:] = int(width), int(height)
+
+
+def size() -> tuple[int, int]:
+    return _size[0], _size[1]
+
+
+def pass_size(p, x=None):
+    """(width, height) of the sampling pass about to run, as Forge Neo passed it to set_shift until 2026-12-13: the
+    Hires fix target in the Hires fix pass, the job's size otherwise. From the latent x (16 pixels a cell) when p
+    has neither; None when nothing says."""
+    if getattr(p, "is_hr_pass", False):
+        width, height = getattr(p, "hr_upscale_to_x", 0), getattr(p, "hr_upscale_to_y", 0)
+    else:
+        width, height = getattr(p, "width", 0), getattr(p, "height", 0)
+    if width and height:
+        return int(width), int(height)
+    if x is not None and getattr(x, "ndim", 0) >= 4:
+        return int(x.shape[-1]) * LATENT_SCALE, int(x.shape[-2]) * LATENT_SCALE
+    return None
 
 
 def resolution_mean(width: int, height: int, mu: float = 0.0, alpha: float = ALPHA) -> float:

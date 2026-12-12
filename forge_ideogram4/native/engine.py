@@ -119,7 +119,7 @@ class Ideogram4Engine(ForgeDiffusionEngine):
         # reference-image inputs: Ideogram 4.6 dev has them, Ideogram 4 does not
         self.ideogram4_references = hasattr(huggingface_components["transformer"], "ref_latent_proj")
         # for other extensions: this checkpoint is Ideogram 4.6 dev. Extra Schedulers' "Adaptive Smooth" schedule
-        # reads it to pick its Ideogram 4.6 profile, and takes the size from the time shift set_shift sets below
+        # reads it to pick its Ideogram 4.6 profile, and takes the size from the time shift set_size sets below
         self.is_ideogram46 = self.ideogram4_references
         if self.ideogram4_references:
             print(DISTILLED_HINT)
@@ -167,11 +167,26 @@ class Ideogram4Engine(ForgeDiffusionEngine):
     def decode_first_stage(self, x: torch.Tensor):
         return super().decode_first_stage(latent_norm.to_autoencoder(x, self.forge_objects.vae.first_stage_model))
 
-    def set_shift(self, shift: float = None, width: int = 1024, height: int = 1024, *args, **kwargs):
-        # Forge calls this before every sampling pass (Hires fix too) with its size. No Shift slider: the schedule
-        # follows the image size, as in the reference. The Ideogram 4 schedule types read the size itself; every
-        # other one runs on the predictor's time shift, set to the same mean (schedule.py): the default preset's,
-        # or, for Ideogram 4.6 dev, its own preset's
+    def set_shift(self, shift: float = None, width: int = None, height: int = None, *args, **kwargs):
+        # Forge calls this before every sampling pass, Hires fix too. Until 2026-12-13 it passed the pass's size; now
+        # it passes the Shift slider's value only, and the Ideogram 4 script hands the size over just before the pass
+        # samples (set_size). Both ways are taken, so either Forge Neo works. The slider's value is not used: the
+        # schedule follows the image size, as in the reference. Returns None, so the infotext has no Shift.
+        self.ideogram4_pass_size = None
+        if width and height:
+            self.set_size(width, height)
+        else:
+            # the last pass's size until the script says, so the predictor and the schedule agree meanwhile
+            self.set_size(*schedule.size())
+
+    def set_size(self, width: int, height: int):
+        """The size of the sampling pass about to run. The Ideogram 4 schedule types read it from schedule.py; every
+        other one runs on the predictor's time shift, set to the same mean: the default preset's, or, for Ideogram
+        4.6 dev, its own preset's. A second call with the same size in one pass changes nothing."""
+        width, height = int(width), int(height)
+        if getattr(self, "ideogram4_pass_size", None) == (width, height):
+            return
+        self.ideogram4_pass_size = (width, height)
         schedule.set_size(width, height)
         if getattr(self, "ideogram4_references", False):
             shift = schedule.shift_of(width, height, schedule.EDIT_MU, schedule.EDIT_ALPHA)
