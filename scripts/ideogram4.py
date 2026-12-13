@@ -4,8 +4,9 @@
 # Forge Neo unchanged and says so in the console.
 #
 # The script classes have no controls: one hands each sampling pass's size to the engine, one switches a job to
-# Ideogram 4.6 dev's own settings (distilled.py), and one finishes an edit in img2img: snapback
-# (forge_ideogram4/native/snapback.py). Their options are under Settings -> Extensions -> Ideogram 4.
+# Ideogram 4.6 dev's own settings (distilled.py), one keeps a typed JSON caption whole (caption.py), and one finishes
+# an edit in img2img: snapback (forge_ideogram4/native/snapback.py). Their options are under Settings -> Extensions ->
+# Ideogram 4.
 
 import sys
 import traceback
@@ -78,6 +79,41 @@ if ENABLED:
             except Exception:
                 # the job runs with the settings it was given
                 print("[Ideogram 4] Ideogram 4.6 dev's settings were not applied:")
+                traceback.print_exc()
+
+    class Ideogram4Caption(scripts.Script):
+        """No UI: a prompt typed as a JSON caption goes to the model whole, after Forge's comment remover and
+        sd-dynamic-prompts have read its colors and braces as their own syntax (caption.py)."""
+
+        def title(self):
+            return "Ideogram 4 JSON caption"
+
+        def show(self, is_img2img):
+            return scripts.AlwaysVisible
+
+        def before_process(self, p, *args):
+            try:
+                from forge_ideogram4.native import caption
+
+                caption.capture(p)
+            except Exception:
+                traceback.print_exc()
+
+        def before_process_batch(self, p, *args, **kwargs):
+            if not getattr(p.sd_model, "is_ideogram4", False):
+                return
+            try:
+                from modules import shared
+
+                from forge_ideogram4.native import caption
+
+                styles = shared.prompt_styles
+                caption.keep_whole(p, styles.apply_styles_to_prompt, styles.apply_negative_styles_to_prompt,
+                                   comments=bool(getattr(shared.opts, "enable_prompt_comments", False)),
+                                   batch_number=int(kwargs.get("batch_number", 0) or 0))
+            except Exception:
+                # the job runs with the prompts as the other extensions left them
+                print("[Ideogram 4] a JSON caption could not be checked:")
                 traceback.print_exc()
 
     class Ideogram4Snapback(scripts.Script):

@@ -127,10 +127,11 @@ def apply() -> None:
     _hook_components()
     _hook_cond_concat()
 
-    from . import lora, presets, schedule, settings
+    from . import lora, presets, schedule, settings, unload
 
     # without any of these the model still works: fused kernels on, and Euler with Simple, the steps and CFG by hand
     _optional("ImageStitch's reference images", _hook_references)
+    _optional("a clean unload at a checkpoint change", unload.install)
     _optional("its settings", settings.register)
     _optional("the Ideogram 4 schedule types", schedule.register)
     _optional("the Ideogram 4 UI preset", presets.register)

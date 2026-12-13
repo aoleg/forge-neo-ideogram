@@ -14,6 +14,10 @@ The reference-image inputs in `forge_ideogram4/native/transformer.py` (token lay
 
 `scripts/ideogram4.py` and `forge_ideogram4/native/patches.py`, `engine.py`, `compat.py`, `lora.py`, `presets.py`, `settings.py` and `kernels.py` follow the corresponding files of FIBO 2 for Forge Neo (https://github.com/eduardoabreu81/fibo2-forge-neo), Copyright 2026 eduardoabreu81, GNU Affero General Public License v3.0.
 
+## Ideogram for Forge Neo
+
+The tapped text encoder layers read without the final norm in `forge_ideogram4/native/text_engine.py`, the engine held until Forge Neo's unload in `unload.py` and the JSON caption kept whole in `caption.py` follow Ideogram for Forge Neo (https://github.com/eduardoabreu81/ideogram-forge-neo: `forge_ideogram/native/text_engine.py`, `engine.py`, `patches.py` and `caption.py`), Copyright 2026 eduardoabreu81, GNU Affero General Public License v3.0.
+
 ## ComfyUI
 
 The key layout of the DiT (`attention.qkv`, `attention.o`), the tapped text encoder layers as Forge Neo counts them and the memory estimate are those of ComfyUI's Ideogram 4 support (https://github.com/Comfy-Org/ComfyUI), GNU General Public License v3.0. No ComfyUI code is part of this extension.

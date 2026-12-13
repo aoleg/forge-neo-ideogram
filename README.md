@@ -1,7 +1,7 @@
 # Ideogram 4 and 4.6 for Forge Neo
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
-[![Version](https://img.shields.io/badge/Version-0.2.3-brightgreen)](#whats-new)
+[![Version](https://img.shields.io/badge/Version-0.2.4-brightgreen)](#whats-new)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green)](LICENSE)
 
 > **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)**
@@ -14,6 +14,12 @@ This is an unofficial community project, not affiliated with, sponsored by or en
 > This extension requires an up-to-date **Forge Neo** (the `neo` branch). On an older version it stays disabled and tells you so in the console - Forge Neo itself keeps working as usual. If your Forge Neo learns Ideogram 4 by itself, the extension steps aside and says so.
 
 ## What's New
+
+### 0.2.4 - The text encoder's last layer, and whole JSON captions
+
+- **Pictures change with this version, and a seed from an earlier one does not give the same picture.** The model reads thirteen layers of the text encoder. The last of them reached it after the encoder's final norm, which Ideogram's pipeline does not apply and the model was not trained on; it now reaches it as the layer leaves it, as the other twelve always did. The difference was found in eduardoabreu81's [Ideogram for Forge Neo](https://github.com/eduardoabreu81/ideogram-forge-neo)
+- A prompt typed as a JSON caption is kept whole. Forge Neo's comment remover cut a caption at its first `#RRGGBB` color, and sd-dynamic-prompts dropped its braces; the caption now goes to the model as typed. Other prompts keep their comments, wildcards and variants handling
+- The loaded model is held until Forge Neo has unloaded it at a checkpoint change, so that every part of it is unloaded while it is still whole
 
 ### 0.2.3 - Schedule at every size again
 
@@ -55,7 +61,7 @@ This is an unofficial community project, not affiliated with, sponsored by or en
 ## Installation
 
 1. In Forge Neo, open **Extensions > Install from URL**, paste this repository's URL and install it
-2. Restart Forge Neo; the console says `[Ideogram 4] native backend 0.2.3 enabled`
+2. Restart Forge Neo; the console says `[Ideogram 4] native backend 0.2.4 enabled`
 
 ### Models
 
@@ -91,7 +97,7 @@ There is no Shift slider: the Ideogram schedules set their noise levels from the
 
 Ideogram 4.6 dev draws a lot of fine skin texture and grain. For a smoother picture, the [Extra Schedulers](https://github.com/aoleg/Neo_ExtraSchedulers) extension has the Schedule type **Adaptive Smooth**: the **Ideogram 4.6** schedule, stopped at a higher last noise level, with a smoothness slider in the **Extra Schedulers** accordion. Keep 12 steps, CFG 1 and Euler. It recognises the model through this extension, so it needs 0.2.1 or later; with Ideogram 4 it runs as Simple.
 
-The prompt is plain text or one of Ideogram's structured JSON captions. Prompt emphasis such as `(word:1.2)` is not applied. If you use sd-dynamic-prompts, note that it reads the braces of a JSON caption as its own syntax. Ideogram's Magic Prompt, which writes such a caption from a plain prompt, is available through the [Prompt Expansion](https://github.com/aoleg/webui-prompt-expansion) extension, for text-to-image only.
+The prompt is plain text or one of Ideogram's structured JSON captions. Prompt emphasis such as `(word:1.2)` is not applied. A JSON caption goes to the model as typed: Forge Neo's comment remover and sd-dynamic-prompts, which read its `#` colors and its braces as their own syntax, do not change it (text after the caption is theirs as before). Ideogram's Magic Prompt, which writes such a caption from a plain prompt and an edit instruction from the reference images, is available through the [Prompt Expansion](https://github.com/aoleg/webui-prompt-expansion) extension.
 
 ### Reference Images
 
@@ -127,7 +133,7 @@ With the stand-alone [Snapback](https://github.com/aoleg/sd-forge-neo-Snapback) 
 - Each prompt is encoded alone and never padded; a positive and a negative prompt of different lengths run as two passes.
 - Ideogram 4.6's reference makes an edit at the size of the first reference image, always from pure noise. Here the size is the one you set, and with **Denoising strength** below 1 the edit starts from the noised picture.
 - The pictures of ImageStitch are resized by Forge Neo's rule, to an area, where the reference takes every reference at its own size.
-- Ideogram's pipeline rewrites the prompt with Magic Prompt by default, edit requests included. Here Magic Prompt is available through the [Prompt Expansion](https://github.com/aoleg/webui-prompt-expansion) extension, for text-to-image only; edit prompts are used as typed for now.
+- Ideogram's pipeline rewrites the prompt with Magic Prompt by default, edit requests included. Here Magic Prompt is available through the [Prompt Expansion](https://github.com/aoleg/webui-prompt-expansion) extension, for text to image and for edits; without it the prompt is used as typed.
 - There is no safety screening here. Ideogram's pipeline screens the prompt, the reference images and the output through Hive, a hosted service, when it is given Hive keys. This extension screens nothing and sends nothing to Hive.
 
 ## Fused Kernels
@@ -161,5 +167,5 @@ That is Ideogram's summary, not the license; the license text decides. Two of it
 
 - [Ideogram](https://github.com/ideogram-oss), first: for the weights of [Ideogram 4](https://github.com/ideogram-oss/ideogram4) and [Ideogram 4.6 dev](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev), each under its own license; for the inference code ([ideogram4](https://github.com/ideogram-oss/ideogram4) and [ideogram4.6](https://github.com/ideogram-oss/ideogram4.6), Apache-2.0) that the DiT, the schedules, the reference-image conditioning and snapback are ported from; for **Snapback**, Ideogram's idea and code, which the stand-alone [Snapback](https://github.com/aoleg/sd-forge-neo-Snapback) extension brings to every edit model in Forge Neo; and for **Magic Prompt**, which the [Prompt Expansion](https://github.com/aoleg/webui-prompt-expansion) extension brings to Forge Neo
 - [Whatwhatio](https://github.com/Whatwhatio/forge-neo-ideogram4) for the first Ideogram 4 extension for Forge Neo
-- [eduardoabreu81](https://github.com/eduardoabreu81/fibo2-forge-neo) for the FIBO 2 extension, whose way of adding a model to Forge Neo at runtime this one follows
+- [eduardoabreu81](https://github.com/eduardoabreu81/fibo2-forge-neo) for the FIBO 2 extension, whose way of adding a model to Forge Neo at runtime this one follows, and for [Ideogram for Forge Neo](https://github.com/eduardoabreu81/ideogram-forge-neo), where the text encoder's final norm was found and whose guards for JSON captions and for the unload at a checkpoint change this one follows
 - [Haoming02](https://github.com/Haoming02/sd-webui-forge-classic) for Forge Neo, and [Comfy-Org](https://github.com/Comfy-Org) for ComfyUI's key layout and comfy-kitchen

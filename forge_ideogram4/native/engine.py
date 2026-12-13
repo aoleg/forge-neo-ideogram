@@ -15,7 +15,7 @@ from backend.patcher.clip import CLIP
 from backend.patcher.unet import UnetPatcher
 from backend.patcher.vae import VAE
 
-from . import latent_norm, lora, schedule, settings
+from . import latent_norm, lora, schedule, settings, unload
 from .model import TEXT_ENCODER, Ideogram4
 from .text_engine import Ideogram4TextEngine
 
@@ -123,6 +123,9 @@ class Ideogram4Engine(ForgeDiffusionEngine):
         self.is_ideogram46 = self.ideogram4_references
         if self.ideogram4_references:
             print(DISTILLED_HINT)
+
+        # held until Forge has unloaded it (unload.py); last, so that an engine that failed to build is not kept
+        unload.hold(self)
 
     @torch.inference_mode()
     def get_learned_conditioning(self, prompt):

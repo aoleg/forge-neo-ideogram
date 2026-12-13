@@ -1,10 +1,18 @@
 # Ideogram 4 support for Forge Neo
 # The Ideogram 4 text encoder: Qwen3-VL 8B over the prompt as one user turn of its chat template. Thirteen hidden
 # layers are tapped (the outputs of layers 0, 3, ..., 33 and 35) and laid side by side per token: 13 x 4096 = 53248
-# features, tap after tap inside each of the 4096 (the reference's permute and reshape). No final norm.
+# features, tap after tap inside each of the 4096 (the reference's permute and reshape).
+#
+# No final norm: the reference reads the last layer's output as the layer leaves it, and ComfyUI builds this encoder
+# with final_norm off. Forge's Qwen3-VL 8B has the norm (it also writes text, for Qwen-Image 2.1 and for prompt
+# expansion) and hands out the last tap after it, whatever layer_norm_hidden_state says, so the norm is taken out for
+# the length of every encode (RawTaps) and put back. Found in eduardoabreu81's ideogram-forge-neo (AGPL-3.0), which
+# does the same.
 #
 # Each prompt is encoded on its own and unpadded, and every token of the chat turn is kept: the DiT reads the whole
 # sequence, as in the reference.
+
+import contextlib
 
 import torch
 from backend.args import dynamic_args
@@ -24,13 +32,52 @@ HIDDEN = 4096
 TEXT_DIM = HIDDEN * len(TAP_LAYERS)
 
 
+def final_norm_owner(transformer):
+    """The module that holds the language model's final norm as `norm` (Forge's Qwen3VL keeps its layers in `model`),
+    or None when there is no such norm."""
+    for owner in (getattr(transformer, "model", None), transformer):
+        if isinstance(getattr(owner, "norm", None), torch.nn.Module):
+            return owner
+    return None
+
+
+@contextlib.contextmanager
+def without_final_norm(transformer):
+    """The language model without its final norm, for as long as this is open; back in place afterwards, also after
+    an error. Nested use is harmless: the inner one finds no norm and changes nothing."""
+    owner = final_norm_owner(transformer)
+    if owner is None:
+        yield
+        return
+    norm = owner.norm
+    owner.norm = None
+    try:
+        yield
+    finally:
+        owner.norm = norm
+
+
+class RawTaps(SDClipModel):
+    """Forge's encoder wrapper, with every tapped layer as the layer leaves it. The norm is taken out in forward, the
+    one place every encode goes through: encode_token_weights, and extensions that call forward themselves (NegPiP's
+    weighted prompts)."""
+
+    def forward(self, tokens):
+        with without_final_norm(self.transformer):
+            return super().forward(tokens)
+
+
 class Ideogram4TextEngine:
     def __init__(self, text_encoder, tokenizer):
-        self.text_encoder = SDClipModel(text_encoder, layer=TAP_LAYERS, layer_idx=None, special_tokens={"pad": PAD},
+        self.text_encoder = RawTaps(text_encoder, layer=TAP_LAYERS, layer_idx=None, special_tokens={"pad": PAD},
                                         layer_norm_hidden_state=False, enable_attention_masks=True,
                                         return_attention_masks=True)
         self.tokenizer = SDTokenizer(tokenizer, pad_with_end=False, has_start_token=False, has_end_token=False,
                                      pad_to_max_length=False, max_length=INF, min_length=1, pad_token=PAD)
+        config = getattr(getattr(text_encoder, "model", None), "config", None)
+        if getattr(config, "final_norm", False) and final_norm_owner(text_encoder) is None:
+            print("[Ideogram 4] this Forge Neo keeps the text encoder's final norm where the extension does not find "
+                  "it: the last of the 13 layers is read after the norm, which is not what the model was trained on")
         header = len(self.tokenizer.tokenizer.encode(GENERATION, add_special_tokens=False))
         if header != GENERATION_TOKENS:
             print(f"[Ideogram 4] this tokenizer writes the assistant's header in {header} tokens, not "
