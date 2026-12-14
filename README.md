@@ -1,7 +1,7 @@
 # Ideogram 4 and 4.6 for Forge Neo
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
-[![Version](https://img.shields.io/badge/Version-0.3.0-brightgreen)](#whats-new)
+[![Version](https://img.shields.io/badge/Version-0.4.0-brightgreen)](#whats-new)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green)](LICENSE)
 
 > **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)**
@@ -14,6 +14,12 @@ This is an unofficial community project, not affiliated with, sponsored by or en
 > This extension requires an up-to-date **Forge Neo** (the `neo` branch). On an older version it stays disabled and tells you so in the console - Forge Neo itself keeps working as usual. If your Forge Neo learns Ideogram 4 by itself, the extension steps aside and says so.
 
 ## What's New
+
+### 0.4.0 - Ideogram 4's own guidance
+
+- Ideogram 4 runs its guidance as Ideogram's pipeline does: the negative pass sees the picture alone, on a second, unconditional model, and the negative prompt is not read. Put the unconditional model, or ostris' much smaller unconditional LoRA, in the checkpoint or LoRA folder, see [Ideogram 4's Guidance](#ideogram-4s-guidance). Without either, CFG runs the negative prompt as before. The guidance follows eduardoabreu81's [Ideogram for Forge Neo](https://github.com/eduardoabreu81/ideogram-forge-neo), which brought it to Forge Neo first
+- The last steps run at guidance 3, as in Ideogram's presets (1 of 12 steps, 2 of 20, 3 of 48), with or without the unconditional weights. **Pictures of Ideogram 4 at CFG above 3 change with this version.** Settings **[Ideogram 4] Polish steps**
+- Ideogram 4.6 dev is unchanged: it runs without guidance
 
 ### 0.3.0 - Edits at the picture's own size
 
@@ -68,7 +74,7 @@ This is an unofficial community project, not affiliated with, sponsored by or en
 ## Installation
 
 1. In Forge Neo, open **Extensions > Install from URL**, paste this repository's URL and install it
-2. Restart Forge Neo; the console says `[Ideogram 4] native backend 0.3.0 enabled`
+2. Restart Forge Neo; the console says `[Ideogram 4] native backend 0.4.0 enabled`
 
 ### Models
 
@@ -78,6 +84,8 @@ This is an unofficial community project, not affiliated with, sponsored by or en
 | Ideogram 4.6 dev | `ideogram_4.6_int8_convrot.safetensors` or `ideogram_4.6_bf16.safetensors` from Ideogram's [ideogram-ai/Ideogram-4.6-dev-Comfy](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy) (`diffusion_models`), or another bf16 or INT8 ConvRot single file of the model | `models/Stable-diffusion` |
 | Text encoder, for both | `qwen3vl_8b_fp8_scaled.safetensors` from [Comfy-Org/Ideogram-4](https://huggingface.co/Comfy-Org/Ideogram-4), or `qwen3vl_8b_int8_convrot.safetensors` or `qwen3vl_8b_bf16.safetensors` from [ideogram-ai/Ideogram-4.6-dev-Comfy](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy) (`text_encoders`), or another Qwen3-VL 8B build | `models/text_encoder` |
 | Autoencoder, for both | `flux2-vae.safetensors` from either repository (`vae`) | `models/VAE` |
+| Ideogram 4's unconditional model, optional | `ideogram4_unconditional_int8_convrot.safetensors` (or the fp8 one) from [Comfy-Org/Ideogram-4](https://huggingface.co/Comfy-Org/Ideogram-4) (`diffusion_models`), for [Ideogram 4's Guidance](#ideogram-4s-guidance) | `models/Stable-diffusion` |
+| or ostris' unconditional LoRA, optional | `ideogram_4_unconditional_lora_r16.safetensors` from [ostris/ideogram_4_unconditional_lora](https://huggingface.co/ostris/ideogram_4_unconditional_lora), 109 MB | `models/Lora` |
 
 Select the diffusion model as the Checkpoint, and the text encoder and the autoencoder under **VAE / Text Encoder**. The weights are under Ideogram's licenses, one for each model, see [Model licenses](#model-licenses).
 
@@ -105,6 +113,20 @@ There is no Shift slider: the Ideogram schedules set their noise levels from the
 Ideogram 4.6 dev draws a lot of fine skin texture and grain. For a smoother picture, the [Extra Schedulers](https://github.com/aoleg/Neo_ExtraSchedulers) extension has the Schedule type **Adaptive Smooth**: the **Ideogram 4.6** schedule, stopped at a higher last noise level, with a smoothness slider in the **Extra Schedulers** accordion. Keep 12 steps, CFG 1 and Euler. It recognises the model through this extension, so it needs 0.2.1 or later; with Ideogram 4 it runs as Simple.
 
 The prompt is plain text or one of Ideogram's structured JSON captions. Prompt emphasis such as `(word:1.2)` is not applied. A JSON caption goes to the model as typed: Forge Neo's comment remover and sd-dynamic-prompts, which read its `#` colors and its braces as their own syntax, do not change it (text after the caption is theirs as before). Ideogram's Magic Prompt, which writes such a caption from a plain prompt and an edit instruction from the reference images, is available through the [Prompt Expansion](https://github.com/aoleg/webui-prompt-expansion) extension.
+
+### Ideogram 4's Guidance
+
+Ideogram 4 is trained for a guidance of its own. Its negative pass runs on a second model, trained without text, that sees only the picture; there is no negative prompt. The guidance is 7, and 3 for the last steps. The extension runs it that way when it finds the unconditional weights:
+
+- **The unconditional model**, `ideogram4_unconditional_*.safetensors` from [Comfy-Org/Ideogram-4](https://huggingface.co/Comfy-Org/Ideogram-4), in the checkpoint folder. It is as large as Ideogram 4 itself (9.6 GB in INT8) and is loaded next to it for the sampling, so it needs memory for both. This is Ideogram's pipeline.
+- **Ostris' unconditional LoRA**, `ideogram_4_unconditional_lora_r16.safetensors` from [ostris/ideogram_4_unconditional_lora](https://huggingface.co/ostris/ideogram_4_unconditional_lora), in the LoRA folder. It is the difference between the two models distilled into a LoRA of 109 MB, applied to Ideogram 4 itself during the negative pass only. Its author says the full model will likely give better results. That pass runs without the fused kernels.
+
+Either file is found by **"unconditional"** in its name; **[Ideogram 4] Unconditional weights** under **Settings > Extensions > Ideogram 4** picks one (**Automatic** prefers the full model) or none. The unconditional model's file shows in the checkpoint list too; select Ideogram 4 itself as the checkpoint. The infotext says which weights ran.
+
+- The negative prompt is not read while the unconditional weights run. To use a negative prompt, turn **[Ideogram 4] Ideogram 4's guidance** off, or set **Unconditional weights** to None. [NegPiP](https://github.com/aoleg/neo-krea2-negpip)'s negative weights in the prompt still work: they act in the prompt's own pass.
+- The prompt's LoRAs act in the negative pass too, so the guidance does not multiply their effect: with the LoRA route through Ideogram 4's own weights, with the full model by **[Ideogram 4] The prompt's LoRAs in the unconditional model** (on).
+- **[Ideogram 4] Polish steps** (on) runs the last steps at **[Ideogram 4] Polish guidance** (3) when CFG is higher: one step in sixteen, as Ideogram's presets have it. This applies with or without the unconditional weights.
+- At CFG 1 there is no negative pass, and nothing of this runs. Ideogram 4.6 dev has no guidance.
 
 ### Reference Images
 
@@ -137,7 +159,7 @@ With the stand-alone [Snapback](https://github.com/aoleg/sd-forge-neo-Snapback) 
 
 ### Differences from the reference
 
-- Ideogram 4's reference runs classifier-free guidance on a second, unconditional model that sees no text, and lowers the guidance from 7 to 3 for the last steps. Here CFG above 1 runs the negative prompt on the same model, at one guidance value. Ideogram 4.6 dev runs without guidance, in its reference as here.
+- Ideogram 4's reference runs its guidance on the unconditional model. Here that needs the model's file (see [Ideogram 4's Guidance](#ideogram-4s-guidance)); ostris' LoRA comes close to it, and without either, CFG above 1 runs the negative prompt on Ideogram 4 itself. Ideogram 4.6 dev runs without guidance, in its reference as here.
 - Each prompt is encoded alone and never padded; a positive and a negative prompt of different lengths run as two passes.
 - Ideogram 4.6's reference makes an edit at the size of the first reference image, always from pure noise. It shrinks the picture to whole reference tokens and resizes the edit back; here the picture is padded to whole tokens and the padding cut off, so no pixel is resampled. With **Denoising strength** below 1 the edit starts from the noised picture, at Width x Height.
 - Ideogram's pipeline rewrites the prompt with Magic Prompt by default, edit requests included. Here Magic Prompt is available through the [Prompt Expansion](https://github.com/aoleg/webui-prompt-expansion) extension, for text to image and for edits; without it the prompt is used as typed.
@@ -174,5 +196,6 @@ That is Ideogram's summary, not the license; the license text decides. Two of it
 
 - [Ideogram](https://github.com/ideogram-oss), first: for the weights of [Ideogram 4](https://github.com/ideogram-oss/ideogram4) and [Ideogram 4.6 dev](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev), each under its own license; for the inference code ([ideogram4](https://github.com/ideogram-oss/ideogram4) and [ideogram4.6](https://github.com/ideogram-oss/ideogram4.6), Apache-2.0) that the DiT, the schedules, the reference-image conditioning and snapback are ported from; for **Snapback**, Ideogram's idea and code, which the stand-alone [Snapback](https://github.com/aoleg/sd-forge-neo-Snapback) extension brings to every edit model in Forge Neo; and for **Magic Prompt**, which the [Prompt Expansion](https://github.com/aoleg/webui-prompt-expansion) extension brings to Forge Neo
 - [Whatwhatio](https://github.com/Whatwhatio/forge-neo-ideogram4) for the first Ideogram 4 extension for Forge Neo
-- [eduardoabreu81](https://github.com/eduardoabreu81/fibo2-forge-neo) for the FIBO 2 extension, whose way of adding a model to Forge Neo at runtime this one follows, and for [Ideogram for Forge Neo](https://github.com/eduardoabreu81/ideogram-forge-neo), where the text encoder's final norm was found and whose guards for JSON captions and for the unload at a checkpoint change, and whose edits at the picture's own size, this one follows
+- [eduardoabreu81](https://github.com/eduardoabreu81/fibo2-forge-neo) for the FIBO 2 extension, whose way of adding a model to Forge Neo at runtime this one follows, and for [Ideogram for Forge Neo](https://github.com/eduardoabreu81/ideogram-forge-neo), where the text encoder's final norm was found and whose guards for JSON captions and for the unload at a checkpoint change, edits at the picture's own size and Ideogram 4's guidance this one follows
+- [ostris](https://huggingface.co/ostris/ideogram_4_unconditional_lora) for the unconditional LoRA of Ideogram 4
 - [Haoming02](https://github.com/Haoming02/sd-webui-forge-classic) for Forge Neo, and [Comfy-Org](https://github.com/Comfy-Org) for ComfyUI's key layout and comfy-kitchen

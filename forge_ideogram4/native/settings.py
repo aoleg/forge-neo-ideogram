@@ -35,6 +35,29 @@ EDIT_SIZE_LABEL = "[Ideogram 4] Edit at the picture's own size"
 STITCH_SIZE_OPTION = "ideogram4_stitch_own_size"
 STITCH_SIZE_DEFAULT = True
 STITCH_SIZE_LABEL = "[Ideogram 4] ImageStitch pictures at their own size"
+# Ideogram 4's own guidance (guidance.py)
+GUIDANCE_OPTION = "ideogram4_guidance"
+GUIDANCE_DEFAULT = True
+GUIDANCE_LABEL = "[Ideogram 4] Ideogram 4's guidance"
+UNCOND_OPTION = "ideogram4_unconditional"
+UNCOND_AUTOMATIC = "Automatic"
+UNCOND_NONE = "None"
+UNCOND_LABEL = "[Ideogram 4] Unconditional weights"
+UNCOND_LORA_OPTION = "ideogram4_unconditional_lora_strength"
+UNCOND_LORA_DEFAULT = 1.0
+UNCOND_LORA_LABEL = "[Ideogram 4] Unconditional LoRA strength"
+PROMPT_LORAS_OPTION = "ideogram4_unconditional_prompt_loras"
+PROMPT_LORAS_DEFAULT = True
+PROMPT_LORAS_LABEL = "[Ideogram 4] The prompt's LoRAs in the unconditional model"
+POLISH_OPTION = "ideogram4_polish"
+POLISH_DEFAULT = True
+POLISH_LABEL = "[Ideogram 4] Polish steps"
+POLISH_GUIDANCE_OPTION = "ideogram4_polish_guidance"
+POLISH_GUIDANCE_DEFAULT = 3.0
+POLISH_GUIDANCE_LABEL = "[Ideogram 4] Polish guidance"
+POLISH_STEPS_OPTION = "ideogram4_polish_steps"
+POLISH_STEPS_DEFAULT = 0
+POLISH_STEPS_LABEL = "[Ideogram 4] Polish steps, number"
 # a page under Settings -> Extensions: a section with no category lands there
 SECTION = ("ideogram4", "Ideogram 4")
 # where the user finds them, for console messages
@@ -88,11 +111,40 @@ def forget_stitched() -> None:
             stitch.cached_parameters = None
 
 
+def guidance_enabled() -> bool:
+    return bool(_get(GUIDANCE_OPTION, GUIDANCE_DEFAULT))
+
+
+def unconditional_choice() -> str:
+    return str(_get(UNCOND_OPTION, UNCOND_AUTOMATIC) or UNCOND_AUTOMATIC)
+
+
+def unconditional_prompt_loras() -> bool:
+    return bool(_get(PROMPT_LORAS_OPTION, PROMPT_LORAS_DEFAULT))
+
+
+def polish_enabled() -> bool:
+    return bool(_get(POLISH_OPTION, POLISH_DEFAULT))
+
+
 def _number(option: str, default: float, low: float, high: float) -> float:
     try:
         return min(max(float(_get(option, default)), low), high)
     except (TypeError, ValueError):
         return float(default)
+
+
+def unconditional_lora_strength() -> float:
+    return _number(UNCOND_LORA_OPTION, UNCOND_LORA_DEFAULT, 0.0, 4.0)
+
+
+def polish_guidance() -> float:
+    return _number(POLISH_GUIDANCE_OPTION, POLISH_GUIDANCE_DEFAULT, 1.0, 30.0)
+
+
+def polish_steps() -> int:
+    """The number of polish steps the setting gives, 0 for automatic (ceil(steps / 16))."""
+    return int(_number(POLISH_STEPS_OPTION, POLISH_STEPS_DEFAULT, 0, 64))
 
 
 def snapback_threshold() -> float:
@@ -134,6 +186,44 @@ def register() -> None:
         info = info.info("for Ideogram 4.6 dev: each ImageStitch picture is read at its own size, up to 4096x4096, as "
                          "Ideogram's pipeline does ; off: at Forge Neo's Maximum Side Length for Reference Images")
         shared.opts.add_option(STITCH_SIZE_OPTION, info)
+    if GUIDANCE_OPTION not in shared.opts.data_labels:
+        info = OptionInfo(GUIDANCE_DEFAULT, GUIDANCE_LABEL, section=SECTION)
+        info = info.info("for Ideogram 4 at CFG above 1: the negative pass runs on the picture alone with the "
+                         "unconditional weights below, as Ideogram's pipeline does, and the negative prompt is not "
+                         "read ; without weights, or off, the negative prompt runs as usual")
+        shared.opts.add_option(GUIDANCE_OPTION, info)
+    if UNCOND_OPTION not in shared.opts.data_labels:
+        from . import guidance
+
+        info = OptionInfo(UNCOND_AUTOMATIC, UNCOND_LABEL, gr.Dropdown, lambda: {"choices": guidance.choices()},
+                          refresh=lambda: None, section=SECTION)
+        info = info.info("a file with 'unconditional' in its name, in the checkpoint folders (the full model) or the "
+                         "LoRA folders (ostris' LoRA) ; Automatic prefers the full model")
+        shared.opts.add_option(UNCOND_OPTION, info)
+    if UNCOND_LORA_OPTION not in shared.opts.data_labels:
+        info = OptionInfo(UNCOND_LORA_DEFAULT, UNCOND_LORA_LABEL, gr.Slider,
+                          {"minimum": 0.0, "maximum": 2.0, "step": 0.05}, section=SECTION)
+        info = info.info("the strength of the unconditional LoRA in the negative pass")
+        shared.opts.add_option(UNCOND_LORA_OPTION, info)
+    if PROMPT_LORAS_OPTION not in shared.opts.data_labels:
+        info = OptionInfo(PROMPT_LORAS_DEFAULT, PROMPT_LORAS_LABEL, section=SECTION)
+        info = info.info("the prompt's LoRAs act in the unconditional model's pass too, so guidance does not "
+                         "multiply their effect ; with the unconditional LoRA they always do")
+        shared.opts.add_option(PROMPT_LORAS_OPTION, info)
+    if POLISH_OPTION not in shared.opts.data_labels:
+        info = OptionInfo(POLISH_DEFAULT, POLISH_LABEL, section=SECTION)
+        info = info.info("for Ideogram 4: the last steps run at the polish guidance when CFG is higher, as in "
+                         "Ideogram's presets (1 of 12, 2 of 20, 3 of 48 steps)")
+        shared.opts.add_option(POLISH_OPTION, info)
+    if POLISH_GUIDANCE_OPTION not in shared.opts.data_labels:
+        info = OptionInfo(POLISH_GUIDANCE_DEFAULT, POLISH_GUIDANCE_LABEL, gr.Slider,
+                          {"minimum": 1.0, "maximum": 7.0, "step": 0.5}, section=SECTION)
+        shared.opts.add_option(POLISH_GUIDANCE_OPTION, info)
+    if POLISH_STEPS_OPTION not in shared.opts.data_labels:
+        info = OptionInfo(POLISH_STEPS_DEFAULT, POLISH_STEPS_LABEL, gr.Slider, {"minimum": 0, "maximum": 8, "step": 1},
+                          section=SECTION)
+        info = info.info("0: automatic, one step in sixteen, rounded up")
+        shared.opts.add_option(POLISH_STEPS_OPTION, info)
     if SNAPBACK_OPTION not in shared.opts.data_labels:
         info = OptionInfo(SNAPBACK_DEFAULT, SNAPBACK_LABEL, section=SECTION)
         info = info.info("after an edit in img2img, put back the pixels the edit did not change from the picture "

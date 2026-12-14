@@ -346,6 +346,11 @@ class FinalLayer(nn.Module):
         return self.linear(F.layer_norm(x, (x.shape[-1],), eps=FINAL_EPS) * (1.0 + scale))
 
 
+def _part(dit, x, timestep, context, transformer_options, fused):
+    """A part of a batch through a DiT's own forward, for guidance.route."""
+    return dit.compute(x, timestep, context, transformer_options, None, fused)
+
+
 class Ideogram4DiT(nn.Module):
     def __init__(self, in_channels=128, num_layers=34, num_attention_heads=18, attention_head_dim=HEAD_DIM,
                  intermediate_size=12288, adaln_dim=512, llm_features_dim=53248, rope_theta=5000000,
@@ -393,15 +398,29 @@ class Ideogram4DiT(nn.Module):
     def forward(self, x, timestep, context, transformer_options=None, ref_latents=None, **kwargs):
         """x (B, 128, H, W) latents, timestep (B,) = sigma, context (B, T, 53248) from the text engine -> what
         Forge's flow predictor takes for the velocity, (B, 128, H, W). ref_latents: latents (1 or B, 128, h, w) of
-        reference images, h and w even; by default the ones Forge holds for this generation."""
+        reference images, h and w even; by default the ones Forge holds for this generation. With Ideogram 4's
+        guidance the unconditional rows of the batch take the image-only pass (guidance.py)."""
+        if not hasattr(self, "ref_latent_proj"):
+            from . import guidance
+
+            out = guidance.route(self, x, timestep, context, transformer_options or {}, _part)
+            if out is not None:
+                return out
+        return self.compute(x, timestep, context, transformer_options, ref_latents)
+
+    def compute(self, x, timestep, context, transformer_options=None, ref_latents=None, fused=None):
+        """The forward itself. A context of no tokens is the image-only pass of Ideogram 4's guidance: the image
+        alone, at its usual positions. fused: None decides by the inputs (kernels.fused), False runs the eager path
+        (layer hooks see every product there)."""
         gh, gw = x.shape[-2:]
         device = x.device
         refs = self.reference_latents(ref_latents)
         # Forge hands the inputs over in the computation dtype (k_model.apply_model); the weights may be stored in
         # another one (INT8, manual cast), so the context is what says which
         dtype = context.dtype
-        fused = kernels.fused(x, dtype)
-        self.reported_path = kernels.report(self, x, dtype, fused, self.reported_path)
+        if fused is None:
+            fused = kernels.fused(x, dtype)
+            self.reported_path = kernels.report(self, x, dtype, fused, self.reported_path)
 
         # the model's time runs from noise (0) to the image (1), and its velocity points that way too: sigma and
         # Forge's velocity are both the other way round
@@ -419,8 +438,11 @@ class Ideogram4DiT(nn.Module):
         if refs and 0 < GENERATION_TOKENS < context.shape[1]:
             # a prompt with reference images has no assistant's header (GENERATION_TOKENS)
             context = context[:, :-GENERATION_TOKENS]
-        text = self.llm_cond_proj(self.llm_cond_norm(context.to(device=device, dtype=dtype))) + role_text.to(dtype)
         image = self.input_proj(to_tokens(x).to(dtype)) + role_image.to(dtype)
+        if context.shape[1]:
+            text = self.llm_cond_proj(self.llm_cond_norm(context.to(device=device, dtype=dtype))) + role_text.to(dtype)
+        else:
+            text = image[:, :0]
         text_len = text.shape[1]
         parts, grids = [text], []
         for ref in refs:

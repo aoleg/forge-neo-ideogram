@@ -125,6 +125,13 @@ class Ideogram4Engine(ForgeDiffusionEngine):
         # for other extensions: this checkpoint is Ideogram 4.6 dev. Extra Schedulers' "Adaptive Smooth" schedule
         # reads it to pick its Ideogram 4.6 profile, and takes the size from the time shift set_size sets below
         self.is_ideogram46 = self.ideogram4_references
+        if not self.ideogram4_references:
+            # Ideogram 4's polish steps, step by step (guidance.py)
+            from . import guidance
+
+            modifiers = unet.model_options.setdefault("conditioning_modifiers", [])
+            if guidance.conditioning_modifier not in modifiers:
+                modifiers.append(guidance.conditioning_modifier)
         if self.ideogram4_references:
             print(DISTILLED_HINT)
 

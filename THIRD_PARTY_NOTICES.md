@@ -4,7 +4,7 @@ This extension is Copyright (C) 2026 aoleg and is licensed under the GNU Affero 
 
 ## Ideogram 4 inference code
 
-`forge_ideogram4/native/transformer.py`, `schedule.py` and `text_engine.py` are ported from Ideogram's official Ideogram 4 inference code (https://github.com/ideogram-oss/ideogram4: `src/ideogram4/modeling_ideogram4.py`, `scheduler.py`, `sampler_configs.py` and `pipeline_ideogram4.py`), and the latent statistics in `latent_norm.py` are those of its `latent_norm.py`, Copyright Ideogram, Inc., Apache License 2.0.
+`forge_ideogram4/native/transformer.py`, `schedule.py`, `text_engine.py` and the guidance in `guidance.py` are ported from Ideogram's official Ideogram 4 inference code (https://github.com/ideogram-oss/ideogram4: `src/ideogram4/modeling_ideogram4.py`, `scheduler.py`, `sampler_configs.py` and `pipeline_ideogram4.py`), and the latent statistics in `latent_norm.py` are those of its `latent_norm.py`, Copyright Ideogram, Inc., Apache License 2.0.
 
 ## Ideogram 4.6 inference code
 
@@ -16,7 +16,7 @@ The reference-image inputs in `forge_ideogram4/native/transformer.py` (token lay
 
 ## Ideogram for Forge Neo
 
-The tapped text encoder layers read without the final norm in `forge_ideogram4/native/text_engine.py`, the engine held until Forge Neo's unload in `unload.py` the JSON caption kept whole in `caption.py` and the edit at the picture's own size in `sizes.py` follow Ideogram for Forge Neo (https://github.com/eduardoabreu81/ideogram-forge-neo: `forge_ideogram/native/text_engine.py`, `engine.py`, `patches.py`, `caption.py`, `references.py` and `sampling.py`), Copyright 2026 eduardoabreu81, GNU Affero General Public License v3.0.
+The tapped text encoder layers read without the final norm in `forge_ideogram4/native/text_engine.py`, the engine held until Forge Neo's unload in `unload.py` the JSON caption kept whole in `caption.py`, the edit at the picture's own size in `sizes.py` and Ideogram 4's guidance in `guidance.py` (the routing of the unconditional rows, the polish steps on recorded sigmas, the unconditional LoRA as layer hooks, the unconditional model as an extra patcher) follow Ideogram for Forge Neo (https://github.com/eduardoabreu81/ideogram-forge-neo: `forge_ideogram/native/text_engine.py`, `engine.py`, `patches.py`, `caption.py`, `references.py`, `sampling.py`, `guidance.py` and `lora_delta.py`), Copyright 2026 eduardoabreu81, GNU Affero General Public License v3.0.
 
 ## ComfyUI
 

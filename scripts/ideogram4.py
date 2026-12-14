@@ -116,6 +116,34 @@ if ENABLED:
                 print("[Ideogram 4] a JSON caption could not be checked:")
                 traceback.print_exc()
 
+    class Ideogram4Guidance(scripts.Script):
+        """No UI: Ideogram 4's own guidance for each sampling pass (guidance.py); Ideogram 4.6 dev has none."""
+
+        def title(self):
+            return "Ideogram 4 Guidance"
+
+        def show(self, is_img2img):
+            return scripts.AlwaysVisible
+
+        def process_before_every_sampling(self, p, *args, **kwargs):
+            from forge_ideogram4.native import guidance
+
+            if not getattr(p.sd_model, "is_ideogram4", False) or getattr(p.sd_model, "ideogram4_references", True):
+                guidance.finish()
+                return
+            try:
+                cfg = getattr(p, "hr_cfg", p.cfg_scale) if getattr(p, "is_hr_pass", False) else p.cfg_scale
+                guidance.prepare(p, float(cfg))
+            except Exception:
+                guidance.finish()
+                print("[Ideogram 4] Ideogram 4's guidance could not be set up, the negative prompt runs as usual:")
+                traceback.print_exc()
+
+        def postprocess(self, p, processed, *args):
+            from forge_ideogram4.native import guidance
+
+            guidance.finish()
+
     class Ideogram4References(scripts.Script):
         """No UI: the bookkeeping of reference pictures between jobs (sizes.before_job, sizes.start_txt2img)."""
 

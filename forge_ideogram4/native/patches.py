@@ -103,6 +103,28 @@ def _hook_references() -> None:
     dynamic_args.can_reference = classmethod(can_reference)
 
 
+def _hook_sigmas() -> None:
+    # Ideogram 4's polish steps need the schedule of the pass being sampled (guidance.py)
+    from modules import sd_samplers_kdiffusion
+
+    from . import guidance
+
+    sampler = sd_samplers_kdiffusion.KDiffusionSampler
+    original = sampler.get_sigmas
+    if getattr(original, "_ideogram4", False):
+        return
+
+    @functools.wraps(original)
+    def get_sigmas(self, p, steps):
+        sigmas = original(self, p, steps)
+        if getattr(getattr(p, "sd_model", None), "is_ideogram4", False):
+            guidance.record_sigmas(sigmas)
+        return sigmas
+
+    get_sigmas._ideogram4 = True
+    sampler.get_sigmas = get_sigmas
+
+
 def _optional(what: str, register) -> None:
     try:
         register()
@@ -132,6 +154,7 @@ def apply() -> None:
     # without any of these the model still works: fused kernels on, and Euler with Simple, the steps and CFG by hand
     _optional("ImageStitch's reference images", _hook_references)
     _optional("a clean unload at a checkpoint change", unload.install)
+    _optional("Ideogram 4's polish steps", _hook_sigmas)
     _optional("its settings", settings.register)
     _optional("the Ideogram 4 schedule types", schedule.register)
     _optional("the Ideogram 4 UI preset", presets.register)
