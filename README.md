@@ -1,7 +1,7 @@
 # Ideogram 4 and 4.6 for Forge Neo
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
-[![Version](https://img.shields.io/badge/Version-0.2.4-brightgreen)](#whats-new)
+[![Version](https://img.shields.io/badge/Version-0.3.0-brightgreen)](#whats-new)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green)](LICENSE)
 
 > **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)**
@@ -14,6 +14,13 @@ This is an unofficial community project, not affiliated with, sponsored by or en
 > This extension requires an up-to-date **Forge Neo** (the `neo` branch). On an older version it stays disabled and tells you so in the console - Forge Neo itself keeps working as usual. If your Forge Neo learns Ideogram 4 by itself, the extension steps aside and says so.
 
 ## What's New
+
+### 0.3.0 - Edits at the picture's own size
+
+- An edit in img2img at **Denoising strength** 1 is made at the size of the picture, whatever Width and Height say, as Ideogram's pipeline does: a 1000x750 picture gives a 1000x750 edit. Before, the picture was stretched to Width x Height. Nothing is resampled: the picture is padded with its edge pixels to whole reference tokens, and the padding is cut off the edit. Setting **[Ideogram 4] Edit at the picture's own size**, on. The idea is from eduardoabreu81's [Ideogram for Forge Neo](https://github.com/eduardoabreu81/ideogram-forge-neo)
+- The pictures of ImageStitch are read at their own size, up to 4096x4096, as Ideogram's pipeline reads them, instead of at Forge Neo's **Maximum Side Length for Reference Images**. Large pictures make each step slower, see [Reference Images](#reference-images). Setting **[Ideogram 4] ImageStitch pictures at their own size**, on
+- An img2img edit followed by a text-to-image job no longer passes the edited picture to it as an extra reference image. This happened when the edit reused Forge Neo's cached prompt
+- Changing the ImageStitch size setting for one job (API, X/Y/Z plot) now encodes the pictures again
 
 ### 0.2.4 - The text encoder's last layer, and whole JSON captions
 
@@ -61,7 +68,7 @@ This is an unofficial community project, not affiliated with, sponsored by or en
 ## Installation
 
 1. In Forge Neo, open **Extensions > Install from URL**, paste this repository's URL and install it
-2. Restart Forge Neo; the console says `[Ideogram 4] native backend 0.2.4 enabled`
+2. Restart Forge Neo; the console says `[Ideogram 4] native backend 0.3.0 enabled`
 
 ### Models
 
@@ -103,13 +110,14 @@ The prompt is plain text or one of Ideogram's structured JSON captions. Prompt e
 
 Ideogram 4.6 dev edits a picture, or combines several, as the prompt says. Its reference images are the picture of **img2img** and the pictures added under **ImageStitch**, in that order. Ideogram 4 has no reference-image inputs: with it, img2img is plain image-to-image.
 
-- To edit one picture, use img2img: set **Denoising strength** to 1 and the size to the picture's, and describe the change, and what to keep, in the prompt. The model sees the picture at the size of the output, not at Forge Neo's **Maximum Side Length for Reference Images**: it can only keep what it is not asked to change when the two match. A side that is not a multiple of 32 is padded with its edge pixels for the model, so every pixel keeps its place.
+- To edit one picture, use img2img: set **Denoising strength** to 1 and describe the change, and what to keep, in the prompt. The edit is made at the size of the picture, whatever Width and Height say, as in Ideogram's pipeline; the infotext records it as **Ideogram 4 edit size**. The model sees the picture at the size of the output, not at Forge Neo's **Maximum Side Length for Reference Images**: it can only keep what it is not asked to change when the two match. A side that is not a multiple of 32 is padded with its edge pixels for the model, and the padding is cut off the edit, so every pixel keeps its place and nothing is resampled. A picture over 4096x4096 pixels, an inpaint mask, or **Denoising strength** below 1 makes a job at Width x Height as in plain img2img.
+- **[Ideogram 4] Edit at the picture's own size** under **Settings > Extensions > Ideogram 4** is on by default. Turn it off to make every edit at Width x Height; the picture is then resized to that size first.
 - To go on editing, send the result back to img2img and describe the next change.
 - To combine pictures, enable **ImageStitch** in txt2img or img2img and add them. The prompt refers to them by position: "image 1", "image 2", and so on.
-- Forge Neo resizes the pictures of ImageStitch to **Maximum Side Length for Reference Images** (Settings > Stable Diffusion), with sides in multiples of 32. All references together may take 20480 reference tokens, one token per 32x32 pixels: twenty pictures of 1024x1024.
-- Every reference adds to the work of each step: one of 1024x1024 costs about 40 % more time at 1024x1024.
+- The pictures of ImageStitch are read at their own size, as Ideogram's pipeline reads them: each side a multiple of 32, a picture over 4096x4096 pixels shrunk to that area. With **[Ideogram 4] ImageStitch pictures at their own size** off, Forge Neo resizes them to **Maximum Side Length for Reference Images** (Settings > Stable Diffusion) instead. All references together may take 20480 reference tokens, one token per 32x32 pixels: twenty pictures of 1024x1024, or five of 2048x2048. The console says when some are left out.
+- Every reference adds to the work of each step, by its number of tokens: a 1024x1024 picture adds 1024 tokens to the 4096 of a 1024x1024 output, a 2048x1536 picture 3072. On an RTX 5090 with INT8 ConvRot at 1024x1024, two 2048x1536 pictures at their own size take 1.33 s per step, against 0.58 s at a Maximum Side Length of 1024. For quick drafts, scale large pictures down before adding them, or turn the setting off.
 - With reference images the prompt goes to the model without the assistant turn that ends a text-to-image prompt, as in Ideogram's code. The extension does that by itself.
-- Edit prompts are used as you type them: Magic Prompt does not rewrite them here, see [Differences from the reference](#differences-from-the-reference).
+- Edit prompts are used as you type them. Magic Prompt, through the [Prompt Expansion](https://github.com/aoleg/webui-prompt-expansion) extension, can write the edit instruction from the pictures, as Ideogram's pipeline does.
 
 **[Ideogram 4] Enable Reference** under **Settings > Extensions > Ideogram 4** is on by default. Turn it off for plain image-to-image, where the picture is only the starting point of the denoising.
 
@@ -131,8 +139,7 @@ With the stand-alone [Snapback](https://github.com/aoleg/sd-forge-neo-Snapback) 
 
 - Ideogram 4's reference runs classifier-free guidance on a second, unconditional model that sees no text, and lowers the guidance from 7 to 3 for the last steps. Here CFG above 1 runs the negative prompt on the same model, at one guidance value. Ideogram 4.6 dev runs without guidance, in its reference as here.
 - Each prompt is encoded alone and never padded; a positive and a negative prompt of different lengths run as two passes.
-- Ideogram 4.6's reference makes an edit at the size of the first reference image, always from pure noise. Here the size is the one you set, and with **Denoising strength** below 1 the edit starts from the noised picture.
-- The pictures of ImageStitch are resized by Forge Neo's rule, to an area, where the reference takes every reference at its own size.
+- Ideogram 4.6's reference makes an edit at the size of the first reference image, always from pure noise. It shrinks the picture to whole reference tokens and resizes the edit back; here the picture is padded to whole tokens and the padding cut off, so no pixel is resampled. With **Denoising strength** below 1 the edit starts from the noised picture, at Width x Height.
 - Ideogram's pipeline rewrites the prompt with Magic Prompt by default, edit requests included. Here Magic Prompt is available through the [Prompt Expansion](https://github.com/aoleg/webui-prompt-expansion) extension, for text to image and for edits; without it the prompt is used as typed.
 - There is no safety screening here. Ideogram's pipeline screens the prompt, the reference images and the output through Hive, a hosted service, when it is given Hive keys. This extension screens nothing and sends nothing to Hive.
 
@@ -167,5 +174,5 @@ That is Ideogram's summary, not the license; the license text decides. Two of it
 
 - [Ideogram](https://github.com/ideogram-oss), first: for the weights of [Ideogram 4](https://github.com/ideogram-oss/ideogram4) and [Ideogram 4.6 dev](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev), each under its own license; for the inference code ([ideogram4](https://github.com/ideogram-oss/ideogram4) and [ideogram4.6](https://github.com/ideogram-oss/ideogram4.6), Apache-2.0) that the DiT, the schedules, the reference-image conditioning and snapback are ported from; for **Snapback**, Ideogram's idea and code, which the stand-alone [Snapback](https://github.com/aoleg/sd-forge-neo-Snapback) extension brings to every edit model in Forge Neo; and for **Magic Prompt**, which the [Prompt Expansion](https://github.com/aoleg/webui-prompt-expansion) extension brings to Forge Neo
 - [Whatwhatio](https://github.com/Whatwhatio/forge-neo-ideogram4) for the first Ideogram 4 extension for Forge Neo
-- [eduardoabreu81](https://github.com/eduardoabreu81/fibo2-forge-neo) for the FIBO 2 extension, whose way of adding a model to Forge Neo at runtime this one follows, and for [Ideogram for Forge Neo](https://github.com/eduardoabreu81/ideogram-forge-neo), where the text encoder's final norm was found and whose guards for JSON captions and for the unload at a checkpoint change this one follows
+- [eduardoabreu81](https://github.com/eduardoabreu81/fibo2-forge-neo) for the FIBO 2 extension, whose way of adding a model to Forge Neo at runtime this one follows, and for [Ideogram for Forge Neo](https://github.com/eduardoabreu81/ideogram-forge-neo), where the text encoder's final norm was found and whose guards for JSON captions and for the unload at a checkpoint change, and whose edits at the picture's own size, this one follows
 - [Haoming02](https://github.com/Haoming02/sd-webui-forge-classic) for Forge Neo, and [Comfy-Org](https://github.com/Comfy-Org) for ComfyUI's key layout and comfy-kitchen

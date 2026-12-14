@@ -8,7 +8,7 @@ This extension is Copyright (C) 2026 aoleg and is licensed under the GNU Affero 
 
 ## Ideogram 4.6 inference code
 
-The reference-image inputs in `forge_ideogram4/native/transformer.py` (token layout, positions, indicator rows), the **Ideogram 4.6** schedule in `schedule.py` (the `V4_6_TURBO_12` preset) and `snapback.py` follow Ideogram 4.6's inference code (https://github.com/ideogram-oss/ideogram4.6: `src/ideogram4/pipeline_ideogram4_6.py`, `modeling_ideogram4_6.py`, `sampler_configs.py` and `snapback.py`), Copyright Ideogram, Inc., Apache License 2.0.
+The reference-image inputs in `forge_ideogram4/native/transformer.py` (token layout, positions, indicator rows), the **Ideogram 4.6** schedule in `schedule.py` (the `V4_6_TURBO_12` preset), the reference sizes in `sizes.py` and `snapback.py` follow Ideogram 4.6's inference code (https://github.com/ideogram-oss/ideogram4.6: `src/ideogram4/pipeline_ideogram4_6.py`, `modeling_ideogram4_6.py`, `sampler_configs.py` and `snapback.py`), Copyright Ideogram, Inc., Apache License 2.0.
 
 ## FIBO 2 for Forge Neo
 
@@ -16,7 +16,7 @@ The reference-image inputs in `forge_ideogram4/native/transformer.py` (token lay
 
 ## Ideogram for Forge Neo
 
-The tapped text encoder layers read without the final norm in `forge_ideogram4/native/text_engine.py`, the engine held until Forge Neo's unload in `unload.py` and the JSON caption kept whole in `caption.py` follow Ideogram for Forge Neo (https://github.com/eduardoabreu81/ideogram-forge-neo: `forge_ideogram/native/text_engine.py`, `engine.py`, `patches.py` and `caption.py`), Copyright 2026 eduardoabreu81, GNU Affero General Public License v3.0.
+The tapped text encoder layers read without the final norm in `forge_ideogram4/native/text_engine.py`, the engine held until Forge Neo's unload in `unload.py` the JSON caption kept whole in `caption.py` and the edit at the picture's own size in `sizes.py` follow Ideogram for Forge Neo (https://github.com/eduardoabreu81/ideogram-forge-neo: `forge_ideogram/native/text_engine.py`, `engine.py`, `patches.py`, `caption.py`, `references.py` and `sampling.py`), Copyright 2026 eduardoabreu81, GNU Affero General Public License v3.0.
 
 ## ComfyUI
 

@@ -72,15 +72,21 @@ def snapback(output: Image.Image, reference: Image.Image, threshold: float = CHA
 
 def source_picture(p, size: tuple[int, int]):
     """The img2img picture of the image being finished, as Forge handed it to the model: flattened and resized to
-    the generation's size. None when there is none of that size."""
+    the generation's size. None when there is none of that size. An edit made at the picture's own size (sizes.py)
+    is handed the picture as it was, unpadded, once the padding is cropped off the edit, and the padded picture
+    before."""
     from modules import images
     from modules.shared import opts
 
-    pictures = getattr(p, "init_images", None)
-    if not pictures:
-        return None
-    index = int(getattr(p, "batch_index", 0) or 0)
-    picture = pictures[index] if index < len(pictures) else pictures[0]
+    from . import sizes
+
+    picture = sizes.original_picture(p, size)
+    if picture is None:
+        pictures = getattr(p, "init_images", None)
+        if not pictures:
+            return None
+        index = int(getattr(p, "batch_index", 0) or 0)
+        picture = pictures[index] if index < len(pictures) else pictures[0]
     if not isinstance(picture, Image.Image):
         return None
     picture = images.flatten(picture, opts.img2img_background_color)

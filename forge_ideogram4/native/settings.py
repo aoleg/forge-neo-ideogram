@@ -29,6 +29,12 @@ FEATHER_LABEL = "[Ideogram 4] Snapback feather"
 DISTILLED_OPTION = "ideogram4_distilled_settings"
 DISTILLED_DEFAULT = True
 DISTILLED_LABEL = "[Ideogram 4] Ideogram 4.6 dev: its own settings"
+EDIT_SIZE_OPTION = "ideogram4_edit_own_size"
+EDIT_SIZE_DEFAULT = True
+EDIT_SIZE_LABEL = "[Ideogram 4] Edit at the picture's own size"
+STITCH_SIZE_OPTION = "ideogram4_stitch_own_size"
+STITCH_SIZE_DEFAULT = True
+STITCH_SIZE_LABEL = "[Ideogram 4] ImageStitch pictures at their own size"
 # a page under Settings -> Extensions: a section with no category lands there
 SECTION = ("ideogram4", "Ideogram 4")
 # where the user finds them, for console messages
@@ -58,6 +64,28 @@ def snapback_enabled() -> bool:
 
 def distilled_enabled() -> bool:
     return bool(_get(DISTILLED_OPTION, DISTILLED_DEFAULT))
+
+
+def edit_size_enabled() -> bool:
+    return bool(_get(EDIT_SIZE_OPTION, EDIT_SIZE_DEFAULT))
+
+
+def stitch_size_enabled() -> bool:
+    return bool(_get(STITCH_SIZE_OPTION, STITCH_SIZE_DEFAULT))
+
+
+def forget_stitched() -> None:
+    """ImageStitch keeps its pictures' latents until one of its own inputs changes; a change of the size they go in
+    at must encode them again."""
+    try:
+        from modules import scripts
+    except ImportError:
+        return
+    # Forge loads script files as modules of their own, outside sys.modules; its list of script classes has them
+    for data in list(getattr(scripts, "scripts_data", [])):
+        stitch = data.script_class
+        if stitch.__name__ == "ImageStitch" and hasattr(stitch, "cached_parameters"):
+            stitch.cached_parameters = None
 
 
 def _number(option: str, default: float, low: float, high: float) -> float:
@@ -96,6 +124,16 @@ def register() -> None:
                          "Ideogram 4.6 when they are still the preset's 20, 7, Ideogram 4 Default, and a job on those "
                          "is switched too ; other values are kept")
         shared.opts.add_option(DISTILLED_OPTION, info)
+    if EDIT_SIZE_OPTION not in shared.opts.data_labels:
+        info = OptionInfo(EDIT_SIZE_DEFAULT, EDIT_SIZE_LABEL, section=SECTION)
+        info = info.info("for Ideogram 4.6 dev: an img2img edit at Denoising strength 1 is made at the size of the "
+                         "picture, whatever Width and Height say, as Ideogram's pipeline does ; off: at Width x Height")
+        shared.opts.add_option(EDIT_SIZE_OPTION, info)
+    if STITCH_SIZE_OPTION not in shared.opts.data_labels:
+        info = OptionInfo(STITCH_SIZE_DEFAULT, STITCH_SIZE_LABEL, section=SECTION, onchange=forget_stitched)
+        info = info.info("for Ideogram 4.6 dev: each ImageStitch picture is read at its own size, up to 4096x4096, as "
+                         "Ideogram's pipeline does ; off: at Forge Neo's Maximum Side Length for Reference Images")
+        shared.opts.add_option(STITCH_SIZE_OPTION, info)
     if SNAPBACK_OPTION not in shared.opts.data_labels:
         info = OptionInfo(SNAPBACK_DEFAULT, SNAPBACK_LABEL, section=SECTION)
         info = info.info("after an edit in img2img, put back the pixels the edit did not change from the picture "

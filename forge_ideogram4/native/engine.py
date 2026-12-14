@@ -15,7 +15,7 @@ from backend.patcher.clip import CLIP
 from backend.patcher.unet import UnetPatcher
 from backend.patcher.vae import VAE
 
-from . import latent_norm, lora, schedule, settings, unload
+from . import latent_norm, lora, schedule, settings, sizes, unload
 from .model import TEXT_ENCODER, Ideogram4
 from .text_engine import Ideogram4TextEngine
 
@@ -61,8 +61,12 @@ def within_budget(references: list) -> list:
     for latent in references:
         tokens += (latent.shape[-2] // 2) * (latent.shape[-1] // 2)
         if tokens > REFERENCE_TOKENS:
-            print(f"[Ideogram 4] the reference images exceed the model's {REFERENCE_TOKENS} reference tokens: the "
-                  f"first {len(kept)} of {len(references)} are used (lower Maximum Side Length for Reference Images)")
+            if settings.stitch_size_enabled():
+                advice = f"use smaller ImageStitch pictures, or turn off {settings.STITCH_SIZE_LABEL} ({settings.PAGE})"
+            else:
+                advice = "lower Maximum Side Length for Reference Images"
+            print(f"[Ideogram 4] the reference images exceed the model's {REFERENCE_TOKENS} reference tokens (one token "
+                  f"is 32 x 32 pixels): the first {len(kept)} of {len(references)} are used ({advice})")
             break
         kept.append(latent)
     return kept
@@ -151,9 +155,15 @@ class Ideogram4Engine(ForgeDiffusionEngine):
             return super().encode_first_stage(x)
         # a reference is the mean of the autoencoder's posterior, at a size whose sides are whole reference tokens;
         # Forge samples the posterior with an unseeded generator, which would make an edit depend on what ran before.
-        # ImageStitch's pictures are resized by Forge's own rule, the img2img picture is not
+        # ImageStitch's pictures go in at their own size as in the reference code (sizes.py), or by Forge's own rule
+        # with the setting off; the img2img picture is never resized
         if dynamic_args.is_referencing:
-            reference = resize_reference(x[:1], REFERENCE_MULTIPLE)
+            own_size = settings.stitch_size_enabled()
+            setattr(self, sizes.STITCHED_WITH, own_size)
+            if own_size:
+                reference = sizes.reference_at_own_size(x[:1])
+            else:
+                reference = resize_reference(x[:1], REFERENCE_MULTIPLE)
         else:
             reference = edited_picture(x[:1])
         with posterior_mean():

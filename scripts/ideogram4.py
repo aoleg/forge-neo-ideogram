@@ -4,9 +4,9 @@
 # Forge Neo unchanged and says so in the console.
 #
 # The script classes have no controls: one hands each sampling pass's size to the engine, one switches a job to
-# Ideogram 4.6 dev's own settings (distilled.py), one keeps a typed JSON caption whole (caption.py), and one finishes
-# an edit in img2img: snapback (forge_ideogram4/native/snapback.py). Their options are under Settings -> Extensions ->
-# Ideogram 4.
+# Ideogram 4.6 dev's own settings (distilled.py), one keeps a typed JSON caption whole (caption.py), one makes an edit
+# at its picture's own size (sizes.py), and one finishes an edit in img2img: snapback (snapback.py). Their options are
+# under Settings -> Extensions -> Ideogram 4.
 
 import sys
 import traceback
@@ -115,6 +115,58 @@ if ENABLED:
                 # the job runs with the prompts as the other extensions left them
                 print("[Ideogram 4] a JSON caption could not be checked:")
                 traceback.print_exc()
+
+    class Ideogram4References(scripts.Script):
+        """No UI: the bookkeeping of reference pictures between jobs (sizes.before_job, sizes.start_txt2img)."""
+
+        def title(self):
+            return "Ideogram 4 References"
+
+        def show(self, is_img2img):
+            return scripts.AlwaysVisible
+
+        def before_process(self, p, *args):
+            if not getattr(p.sd_model, "ideogram4_references", False):
+                return
+            from forge_ideogram4.native import sizes
+
+            sizes.before_job(p)
+
+        def process(self, p, *args):
+            if not getattr(p.sd_model, "ideogram4_references", False):
+                return
+            from forge_ideogram4.native import sizes
+
+            sizes.start_txt2img(p)
+
+    class Ideogram4EditSize(scripts.Script):
+        """No UI: an Ideogram 4.6 dev edit made at the picture's own size, padded to whole reference tokens and
+        cropped back afterwards (sizes.py). Defined before the snapback class, so its postprocess_image runs first."""
+
+        def title(self):
+            return "Ideogram 4 Edit size"
+
+        def show(self, is_img2img):
+            return scripts.AlwaysVisible if is_img2img else False
+
+        def process(self, p, *args):
+            try:
+                from forge_ideogram4.native import sizes
+
+                sizes.apply(p)
+            except Exception:
+                print("[Ideogram 4] the edit is made at Width x Height, the picture's own size could not be set:")
+                traceback.print_exc()
+
+        def postprocess_image(self, p, pp, *args):
+            from forge_ideogram4.native import sizes
+
+            pp.image = sizes.finish(p, pp.image)
+
+        def postprocess(self, p, processed, *args):
+            from forge_ideogram4.native import sizes
+
+            sizes.restore(p)
 
     class Ideogram4Snapback(scripts.Script):
         def title(self):
